@@ -32,6 +32,9 @@ func processEvent(ws *dto.WsServer, evt *nostr.Event) string {
 	if evt == nil {
 		return "failed to decode event: missing payload"
 	}
+	if ws.Inbox {
+		return processInboxEvent(ws, evt)
+	}
 	if config.Cfg.Ws.RequireAuthForEvent() && ws.Authed == "" {
 		auth.SendAuthChallenge(ws)
 		rejectEvent(ws, evt, "auth-required: this relay requires NIP-42 authentication before EVENT")
@@ -156,10 +159,28 @@ func processEvent(ws *dto.WsServer, evt *nostr.Event) string {
 
 	runEventSideEffects(ws, evt)
 
-	if !enqueueEvent(ws, evt) {
+	enqueueEvent(ws, evt, ingestion.Push)
+	return ""
+}
+
+// processInboxEvent accepts private-message envelopes without requiring NIP-42
+// for publication. Reads are authenticated and owner-scoped by the inbox policy.
+func processInboxEvent(ws *dto.WsServer, evt *nostr.Event) string {
+	ctx := ws.Ctx
+	if security.S != nil {
+		var reject bool
+		var reason string
+		ctx, reject, reason = security.S.ValidateEvent(ctx, ws, evt)
+		if reject {
+			rejectEvent(ws, evt, reason)
+			return ""
+		}
+	}
+	if reject, reason := policies.P.ValidateInboxEvent(ctx, evt); reject {
+		rejectEvent(ws, evt, reason)
 		return ""
 	}
-
+	enqueueEvent(ws, evt, ingestion.PushInbox)
 	return ""
 }
 
@@ -212,8 +233,8 @@ func runEventSideEffects(ws *dto.WsServer, evt *nostr.Event) {
 	}
 }
 
-func enqueueEvent(ws *dto.WsServer, evt *nostr.Event) bool {
-	if ingestion.Push(evt) {
+func enqueueEvent(ws *dto.WsServer, evt *nostr.Event, push func(*nostr.Event) bool) bool {
+	if push(evt) {
 		metrics.NostrEventsAcceptedTotal.Inc()
 		log.Logger.Debug("event queued for ingestion", zap.String("event_id", evt.ID), zap.Int("kind", evt.Kind))
 		ws.Send(nostr.OKEnvelope{EventID: evt.ID, OK: true})

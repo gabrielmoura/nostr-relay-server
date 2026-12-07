@@ -183,22 +183,27 @@ func (p Policies) checkKindsAuth(filter nostr.Filter, ws *dto.WsServer) (bool, s
 }
 
 func (p Policies) checkDirectMessageAccess(filter nostr.Filter, ws *dto.WsServer) (bool, string) {
-	if !slices.Contains(filter.Kinds, nostr.KindEncryptedDirectMessage) && !slices.Contains(filter.Kinds, 1059) {
+	if !slices.Contains(filter.Kinds, nostr.KindEncryptedDirectMessage) &&
+		!slices.Contains(filter.Kinds, KindGiftWrap) &&
+		!slices.Contains(filter.Kinds, KindEphemeralGiftWrap) {
 		return false, ""
 	}
 	senders := filter.Authors
 	receivers, _ := filter.Tags["p"]
 	// A kind-1059 filter without a recipient is the distinct Concord stream
 	// query form; leave it to checkConcordGiftwrapAccess below.
-	if slices.Contains(filter.Kinds, 1059) && len(receivers) == 0 {
+	if slices.Contains(filter.Kinds, KindGiftWrap) && len(receivers) == 0 {
 		return false, ""
+	}
+	if slices.Contains(filter.Kinds, KindEphemeralGiftWrap) && len(receivers) == 0 {
+		return true, "restricted: kind-21059 requires exactly one recipient matching the authenticated pubkey"
 	}
 	switch {
 	case ws.Authed == "":
 		return true, "restricted: this relay does not serve private messages to unauthenticated users, does your client implement NIP-42?"
-	case slices.Contains(filter.Kinds, 1059):
+	case slices.Contains(filter.Kinds, KindGiftWrap) || slices.Contains(filter.Kinds, KindEphemeralGiftWrap):
 		if len(filter.Kinds) != 1 || len(receivers) != 1 || receivers[0] != ws.Authed {
-			return true, "restricted: kind-1059 requires exactly one recipient matching the authenticated pubkey"
+			return true, "restricted: gift wrap requires exactly one recipient matching the authenticated pubkey"
 		}
 		return false, ""
 	case len(senders) == 1 && len(receivers) < 2 && senders[0] == ws.Authed:

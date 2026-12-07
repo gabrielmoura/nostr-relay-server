@@ -56,6 +56,10 @@ func handleMessage(ws *dto.WsServer, message []byte) {
 		ws.ChanSender <- nostr.NoticeEnvelope("unknown event type " + typ)
 		return
 	}
+	if ws.Inbox && isNegentropyMessage(typ) {
+		ws.ChanSender <- nostr.NoticeEnvelope("restricted: negentropy is not available on the inbox endpoint")
+		return
+	}
 	if isNegentropyMessage(typ) && ws.NegentropyAllow != nil && !ws.NegentropyAllow(ws.RemoteIP) {
 		ws.ChanSender <- negentropyRateLimitError(data)
 		return

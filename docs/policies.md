@@ -23,6 +23,7 @@ Content deduplication and similarity checks can operate in `observe`, `flag`, or
 | Base64 media rejection | `internal/policies/event.go` | Rejects inline media blobs in event content |
 | Replaceable semantics | `infra/handler/event/event.go` | Deletes previous replaceable/addressable events before insert |
 | Ephemeral semantics | `infra/handler/event/event.go` | Avoids persistence for ephemeral kinds |
+| Inbox publication allowlist | `internal/policies/inbox.go` | Restricts `/inbox` EVENT to kinds `4`, `1059`, `21059`, `10050` and their required recipient tags |
 
 ### Request Policies
 
@@ -33,6 +34,20 @@ Content deduplication and similarity checks can operate in `observe`, `flag`, or
 | Anti-sync-bot rule | `internal/policies/req.go` | Requires author constraint for certain note sync patterns |
 | Protected kinds auth check | `internal/policies/req.go` | Restricts protected kinds without auth |
 | Public kinds-only access | `internal/policies/req.go` | Restricts unauthenticated REQ filters when auth is enabled |
+| Inbox owner-scoped read | `internal/policies/inbox.go` | Requires NIP-42 and filters scoped to the authenticated pubkey on `/inbox` |
+
+### DM Inbox (`/inbox`)
+
+`/inbox` separates anonymous publication from authenticated reads. On this
+connection, `ValidateInboxEvent` bypasses only the positive kind allowlist and
+the web-of-trust check; identity, blacklist, moderation, expiration, PoW, tag,
+payload and spam policies remain active. `ValidateInboxFilters` runs before the
+common request rules and requires explicit `4`, `1059`, `21059` or `10050`
+filters scoped to the authenticated pubkey. Gift-wrap filters must be isolated
+and addressed to the reader; `10050` reads must be author-scoped.
+
+The full lifecycle, filter matrix and error contract are documented in
+[`inbox-endpoint.md`](inbox-endpoint.md).
 
 ### Stream / Forwarding Rules
 

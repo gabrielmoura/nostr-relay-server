@@ -75,6 +75,10 @@ func (p Policies) ValidateCount(ctx context.Context, ws *dto.WsServer, filters n
 }
 
 func (p Policies) validateRequestFilters(ctx context.Context, ws *dto.WsServer, filters nostr.Filters) (nostr.Filters, bool, string) {
+	if reject, reason := p.ValidateInboxFilters(ws, filters); reject {
+		return nil, true, reason
+	}
+
 	normalized := make(nostr.Filters, 0, len(filters))
 	for _, filter := range filters {
 		normalized = append(normalized, p.normalizeFilter(filter))

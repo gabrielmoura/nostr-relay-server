@@ -184,7 +184,9 @@ func (d *Dispatcher) runRequestWorker(ctx context.Context) {
 					continue
 				}
 				metrics.NostrRelayRequestForwardedTotal.Inc()
-				_ = db.DbQueries.InsertEvent(job.ws.Ctx, ev)
+				if !nostr.IsEphemeralKind(ev.Kind) {
+					_ = db.DbQueries.InsertEvent(job.ws.Ctx, ev)
+				}
 				job.ws.ChanSender <- nostr.EventEnvelope{Event: *ev, SubscriptionID: job.id}
 			}
 		}

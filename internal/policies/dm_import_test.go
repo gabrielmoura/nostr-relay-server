@@ -52,6 +52,9 @@ func TestDMReadFiltersRequireInvolvedAuthentication(t *testing.T) {
 		{"giftwrap recipient", nostr.Filter{Kinds: []int{1059}, Tags: nostr.TagMap{"p": []string{owner}}}, owner, false},
 		{"giftwrap unauthenticated", nostr.Filter{Kinds: []int{1059}, Tags: nostr.TagMap{"p": []string{owner}}}, "", true},
 		{"giftwrap wrong recipient", nostr.Filter{Kinds: []int{1059}, Tags: nostr.TagMap{"p": []string{owner}}}, "other", true},
+		{"ephemeral giftwrap recipient", nostr.Filter{Kinds: []int{21059}, Tags: nostr.TagMap{"p": []string{owner}}}, owner, false},
+		{"ephemeral giftwrap unauthenticated", nostr.Filter{Kinds: []int{21059}, Tags: nostr.TagMap{"p": []string{owner}}}, "", true},
+		{"ephemeral giftwrap without recipient", nostr.Filter{Kinds: []int{21059}}, owner, true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rejected, _ := p.checkDirectMessageAccess(tt.filter, &dto.WsServer{Authed: tt.authed})

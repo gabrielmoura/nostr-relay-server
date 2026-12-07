@@ -244,6 +244,44 @@ Operational note:
 - `405` - HTTP method not allowed
 - `500` - internal execution error
 
+### WebSocket Inbox `/inbox`
+
+Dedicated WebSocket endpoint for relay-visible private-message envelopes.
+Publication is anonymous; reads require NIP-42 and are scoped to the
+authenticated pubkey. The endpoint does not serve NIP-11 or the public UI.
+
+**Upgrade:** `GET /inbox` with `Upgrade: websocket`. The relay sends an `AUTH`
+challenge immediately. Non-upgrade requests return `426 Upgrade Required`.
+
+**Accepted publish kinds:** `4` (NIP-04), `1059` (NIP-59 gift wrap), `21059`
+(NIP-59 ephemeral gift wrap, live only) and `10050` (NIP-17 relay list). Inner
+NIP-17 kinds `13`, `14` and `15` are rejected.
+
+**Publish example:**
+
+```json
+["EVENT",{"id":"...","pubkey":"...","created_at":1700000000,"kind":1059,"tags":[["p","<recipient>"]],"content":"...","sig":"..."}]
+```
+
+**Read requirements:**
+
+- NIP-42 authentication is mandatory (`AUTH` with a relay tag matching the
+  configured canonical URL or auth aliases).
+- Every filter must declare explicit private-message kinds.
+- Every `authors` and `#p` value must equal the authenticated pubkey.
+- `4` filters must be author- or recipient-scoped; `1059` and `21059` filters
+  must be isolated and addressed to the reader; `10050` filters must be
+  author-scoped.
+
+```json
+["REQ","dm",{"kinds":[1059],"#p":["<hex-pubkey>"],"limit":50}]
+["COUNT","dm-count",{"kinds":[4],"authors":["<hex-pubkey>"]}]
+```
+
+Unauthenticated reads receive an `AUTH` challenge followed by `CLOSED` with an
+`auth-required:` reason. Negentropy is rejected on this endpoint. Full policy
+and error contract: [`inbox-endpoint.md`](inbox-endpoint.md).
+
 ### Static Files
 
 | Path | Description |

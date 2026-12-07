@@ -39,6 +39,16 @@ The relay stores and serves ordinary Nostr events generically. This is not a cla
 | 25 | Reactions |
 | 32 | Labels; the admin API can create and query kind `1985` label events |
 
+## DM inbox endpoint (`/inbox`)
+
+`/inbox` is a relay-specific WebSocket endpoint, not a NIP capability. It accepts
+anonymous publication of relay-visible private-message kinds (`4`, `1059`,
+`21059` and `10050`) and requires NIP-42 plus owner-scoped filters for `REQ` and
+`COUNT`. Accepting these kinds does not add NIP-04, NIP-17 or NIP-59 to
+`supported_nips`, and the relay never decrypts their content. Kind `21059` is
+ephemeral and is delivered live without persistence. See
+[`inbox-endpoint.md`](inbox-endpoint.md).
+
 ## File storage and Blossom
 
 NIP-96 is the HTTP file-storage protocol advertised at `/.well-known/nostr/nip96.json`. Blossom/BUD endpoints and authorization are related storage functionality but are separate specifications; neither name is a substitute for the other.

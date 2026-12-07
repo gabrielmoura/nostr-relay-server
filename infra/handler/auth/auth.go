@@ -20,8 +20,14 @@ import (
 
 const AuthContextKey = "authed"
 
+// authAvailable keeps NIP-42 enabled for the inbox endpoint even when general
+// relay authentication and DM import are disabled.
+func authAvailable(ws *dto.WsServer) bool {
+	return config.Cfg.NIP42Enabled() || (ws != nil && ws.Inbox)
+}
+
 func DoAUTH(ws *dto.WsServer, data dto.Data) string {
-	if config.Cfg.NIP42Enabled() {
+	if authAvailable(ws) {
 		var evt nostr.Event
 		if err := json.Unmarshal(data[1], &evt); err != nil {
 			return "failed to decode auth event: " + err.Error()
@@ -52,7 +58,7 @@ func DoAUTH(ws *dto.WsServer, data dto.Data) string {
 }
 
 func SendAuthChallenge(ws *dto.WsServer) {
-	if !config.Cfg.NIP42Enabled() {
+	if !authAvailable(ws) {
 		return
 	}
 	if ws.Challenge == "" {
@@ -62,7 +68,7 @@ func SendAuthChallenge(ws *dto.WsServer) {
 }
 
 func SendAuthChallengeNow(ws *dto.WsServer) error {
-	if !config.Cfg.NIP42Enabled() {
+	if !authAvailable(ws) {
 		return nil
 	}
 	if ws.Challenge == "" {

@@ -20,7 +20,7 @@ type TargetCount { targetEventId: ID! count: Int64! }
 
 type AdminOverview { activeConnections: Int! authedConnections: Int! loggedUsers: Int! bannedUsers: Int! indexedEvents: Int64! eventsPerMinute: Int64! relayStatus: String! }
 type AdminStreamStatus { config: JSON! dispatcher: JSON! pool: JSON! counters: JSON! }
-type AdminConnection { wsid: ID! ip: String! authed: String subscriptionCount: Int! connectedAt: String lastSeenAt: String userAgent: String }
+type AdminConnection { wsid: ID! ip: String! networkOrigin: String authed: String subscriptionCount: Int! connectedAt: String lastSeenAt: String userAgent: String }
 type AdminProfile { pubkey: String! npub: String displayName: String! handle: String picture: String nip05: String about: String website: String bot: Boolean! status: String reason: String relatedIds: [String!]! createdAt: String }
 type AdminLoggedUser { profile: AdminProfile! connectionCount: Int! lastSeenAt: String connectionState: String! }
 type AdminBanStatus { pubkey: String! banned: Boolean! reason: String relatedIds: [String!]! createdAt: String }

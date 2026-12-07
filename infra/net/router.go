@@ -208,6 +208,10 @@ func (r *RouterFactory) setupExternalRoutes(app *fiber.App) error {
 		}
 	}
 
+	// DM inbox: anonymous clients may publish private-message envelopes, while
+	// reads require NIP-42 and are scoped to the authenticated user.
+	app.Get("/inbox", httphandler.InboxUpgrade(r.Config), websocket.New(r.handleWebSocketConnection))
+
 	// Rota Raiz: Lida com NIP-11 (Info) e Upgrade para WebSocket
 	app.Use("/", httphandler.RootUpgradeWithPublicUI(r.Config, httphandler.PublicUIIndex(), negentropyLimiter, dmImportLimiter))
 	app.Get("/", websocket.New(r.handleWebSocketConnection))

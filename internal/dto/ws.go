@@ -49,22 +49,25 @@ type WsRequest struct {
 	Data   []jtype.RawMessage `json:"data"`
 }
 type WsServer struct {
-	StartTime  time.Time
-	LastSeen   time.Time
+	StartTime     time.Time
+	LastSeen      time.Time
 	UserAgent     string
 	RemoteIP      string
 	NetworkOrigin string
 	Response      http.ResponseWriter //remove
-	Ctx        context.Context
-	Conn       *websocket.Conn
-	Request    *http.Request // remove
-	ChanSender chan any
-	ChanPing   chan bool
+	Ctx           context.Context
+	Conn          *websocket.Conn
+	Request       *http.Request // remove
+	ChanSender    chan any
+	ChanPing      chan bool
 	// Done is closed when the WebSocket writer stops. Asynchronous handlers use
 	// it to avoid blocking while reporting a result to a disconnected client.
 	Done      <-chan struct{}
 	Challenge string
 	Authed    string
+	// Inbox marks a connection upgraded through /inbox. The endpoint accepts
+	// public private-message publishes but only authenticated, owner-scoped reads.
+	Inbox bool
 	// NegentropyAllow is set by the public HTTP upgrade boundary. It shares
 	// one per-IP limiter across WebSocket connections without coupling DTO to
 	// the transport implementation.
@@ -126,6 +129,7 @@ func (ws *WsServer) ImportSnapshot() *WsServer {
 		Done:            ws.Done,
 		Challenge:       ws.Challenge,
 		Authed:          ws.Authed,
+		Inbox:           ws.Inbox,
 		NegentropyAllow: ws.NegentropyAllow,
 		DMImportAllow:   ws.DMImportAllow,
 		StreamPoll:      ws.StreamPoll,

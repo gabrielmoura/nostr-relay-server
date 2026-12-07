@@ -207,16 +207,22 @@ func isNIPNumber(value any, nip int) bool {
 }
 
 func RootUpgrade(cfg *config.Config, limiters ...*ratelimit.PerIP) fiber.Handler {
-	return rootUpgrade(cfg, nil, true, limiters...)
+	return rootUpgrade(cfg, nil, true, false, limiters...)
 }
 
 // RootUpgradeWithPublicUI keeps the relay protocol multiplexed at / while
 // serving the isolated public UI only to ordinary HTML GET requests.
 func RootUpgradeWithPublicUI(cfg *config.Config, landing fiber.Handler, limiters ...*ratelimit.PerIP) fiber.Handler {
-	return rootUpgrade(cfg, landing, false, limiters...)
+	return rootUpgrade(cfg, landing, false, false, limiters...)
 }
 
-func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, limiters ...*ratelimit.PerIP) fiber.Handler {
+// InboxUpgrade exposes only the WebSocket upgrade for the private-message inbox.
+// It deliberately does not serve NIP-11 or the public UI.
+func InboxUpgrade(cfg *config.Config) fiber.Handler {
+	return rootUpgrade(cfg, nil, false, true)
+}
+
+func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, inbox bool, limiters ...*ratelimit.PerIP) fiber.Handler {
 	var negentropyLimiter *ratelimit.PerIP
 	var dmImportLimiter *ratelimit.PerIP
 	var negentropyAllow func(string) bool
@@ -239,7 +245,7 @@ func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, lim
 				return err
 			}
 		}
-		if strings.Contains(c.Get("Accept"), "application/nostr+json") {
+		if !inbox && strings.Contains(c.Get("Accept"), "application/nostr+json") {
 			return serveNIP11(c, cfg)
 		}
 		if websocket.IsWebSocketUpgrade(c) {
@@ -260,6 +266,7 @@ func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, lim
 			c.Locals("allowed", true)
 			c.Locals("ua", userAgent)
 			c.Locals("wss", &dto.WsServer{
+				Inbox:           inbox,
 				Challenge:       util.GenChallenge(),
 				Ctx:             c.Context(),
 				ChanSender:      make(chan any),
@@ -274,7 +281,7 @@ func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, lim
 			})
 			return c.Next()
 		}
-		if landing != nil && c.Method() == fiber.MethodGet && strings.Contains(c.Get(fiber.HeaderAccept), fiber.MIMETextHTML) {
+		if !inbox && landing != nil && c.Method() == fiber.MethodGet && strings.Contains(c.Get(fiber.HeaderAccept), fiber.MIMETextHTML) {
 			return landing(c)
 		}
 		return c.Status(fiber.StatusUpgradeRequired).SendString("Please use a Nostr client to connect.")

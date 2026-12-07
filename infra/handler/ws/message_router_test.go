@@ -1,11 +1,13 @@
 package ws
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gabrielmoura/nostr-relay-server/infra/metrics"
 	"github.com/gabrielmoura/nostr-relay-server/internal/dto"
+	"github.com/nbd-wtf/go-nostr"
 	"github.com/prometheus/client_golang/prometheus"
 	client "github.com/prometheus/client_model/go"
 	"github.com/stretchr/testify/require"
@@ -65,6 +67,21 @@ func TestHandleMessageRejectsNegentropyWhenPerIPLimiterRejects(t *testing.T) {
 		}
 	default:
 		t.Fatal("expected rate-limit notice")
+	}
+}
+
+func TestHandleMessageRejectsNegentropyOnInbox(t *testing.T) {
+	ws := &dto.WsServer{Inbox: true, ChanSender: make(chan any, 1)}
+	handleMessage(ws, []byte(`["NEG-OPEN","subscription"]`))
+
+	select {
+	case envelope := <-ws.ChanSender:
+		notice, ok := envelope.(nostr.NoticeEnvelope)
+		if !ok || !strings.Contains(string(notice), "inbox") {
+			t.Fatalf("envelope = %#v, want inbox NOTICE", envelope)
+		}
+	default:
+		t.Fatal("expected inbox negentropy rejection notice")
 	}
 }
 

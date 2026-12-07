@@ -41,7 +41,7 @@ func DoREQ(ws *dto.WsServer, data dto.Data) string {
 
 	normalizedFilters, reject, reason := policies2.P.ValidateReq(ws.Ctx, ws, filters)
 	if reject {
-		if config.Cfg.Ws.RequireAuthForReq() && ws.Authed == "" {
+		if (config.Cfg.Ws.RequireAuthForReq() || ws.Inbox) && ws.Authed == "" {
 			auth.SendAuthChallenge(ws)
 		}
 		ws.ChanSender <- security.ClosedRejectReason(id, reason)

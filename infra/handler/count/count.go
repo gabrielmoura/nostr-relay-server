@@ -1,6 +1,7 @@
 package count
 
 import (
+	"github.com/gabrielmoura/nostr-relay-server/infra/handler/auth"
 	"github.com/gabrielmoura/nostr-relay-server/infra/log"
 	"github.com/gabrielmoura/nostr-relay-server/infra/metrics"
 	"github.com/gabrielmoura/nostr-relay-server/internal/db"
@@ -35,6 +36,9 @@ func DoCOUNT(ws *dto.WsServer, data dto.Data) string {
 
 	normalized, reject, reason := policies.P.ValidateCount(ws.Ctx, ws, filters)
 	if reject {
+		if ws.Inbox && ws.Authed == "" {
+			auth.SendAuthChallenge(ws)
+		}
 		metrics.NostrSecurityReqRejectedTotal.WithLabelValues("count").Inc()
 		return reason
 	}

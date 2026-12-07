@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gabrielmoura/nostr-relay-server/config"
+	"github.com/gabrielmoura/nostr-relay-server/internal/dto"
 	assets "github.com/gabrielmoura/nostr-relay-server/internal/embed"
 	"github.com/gofiber/fiber/v2"
 )
@@ -140,6 +141,40 @@ func TestRootUpgradeWithPublicUIKeepsWebSocketUpgradePath(t *testing.T) {
 	defer response.Body.Close()
 	if response.StatusCode != fiber.StatusNoContent {
 		t.Fatalf("status = %d, want %d", response.StatusCode, fiber.StatusNoContent)
+	}
+}
+
+func TestInboxUpgradeMarksConnectionAndSkipsNIP11(t *testing.T) {
+	app := fiber.New()
+	app.Get("/inbox", InboxUpgrade(&config.Config{}), func(c *fiber.Ctx) error {
+		ws, ok := c.Locals("wss").(*dto.WsServer)
+		if !ok || !ws.Inbox {
+			t.Fatal("inbox websocket context was not initialized")
+		}
+		return c.SendStatus(fiber.StatusNoContent)
+	})
+
+	upgrade := httptest.NewRequest(fiber.MethodGet, "/inbox", nil)
+	upgrade.Header.Set(fiber.HeaderConnection, "Upgrade")
+	upgrade.Header.Set(fiber.HeaderUpgrade, "websocket")
+	response, err := app.Test(upgrade)
+	if err != nil {
+		t.Fatalf("inbox websocket upgrade failed: %v", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != fiber.StatusNoContent {
+		t.Fatalf("status = %d, want %d", response.StatusCode, fiber.StatusNoContent)
+	}
+
+	nip11 := httptest.NewRequest(fiber.MethodGet, "/inbox", nil)
+	nip11.Header.Set(fiber.HeaderAccept, "application/nostr+json")
+	response, err = app.Test(nip11)
+	if err != nil {
+		t.Fatalf("inbox NIP-11 request failed: %v", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != fiber.StatusUpgradeRequired {
+		t.Fatalf("inbox NIP-11 status = %d, want %d", response.StatusCode, fiber.StatusUpgradeRequired)
 	}
 }
 

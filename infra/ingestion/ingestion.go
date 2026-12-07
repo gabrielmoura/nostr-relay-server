@@ -49,6 +49,7 @@ type Receipt struct {
 type queueItem struct {
 	event      *nostr.Event
 	dmImport   bool
+	inbox      bool
 	receipt    chan Receipt
 	completion func(Receipt)
 	admission  dmimport.Admission
@@ -187,6 +188,29 @@ func Push(event *nostr.Event) bool {
 
 	select {
 	case queue <- queueItem{event: event}:
+		metrics.NostrRelayIngestionQueueDepth.Set(float64(len(queue)))
+		return true
+	case <-stop:
+		return false
+	default:
+		metrics.NostrRelayIngestionBackpressure.Inc()
+		metrics.NostrRelayIngestionQueueDepth.Set(float64(len(queue)))
+		return false
+	}
+}
+
+// PushInbox enqueues a public private-message envelope admitted through /inbox.
+// Inbox events use sender-independent validation so arbitrary users can publish
+// DMs without joining the relay's web of trust.
+func PushInbox(event *nostr.Event) bool {
+	queue, stop, ok := beginPush()
+	if !ok {
+		return false
+	}
+	defer pushes.Done()
+
+	select {
+	case queue <- queueItem{event: event, inbox: true}:
 		metrics.NostrRelayIngestionQueueDepth.Set(float64(len(queue)))
 		return true
 	case <-stop:
@@ -386,21 +410,33 @@ func (w *worker) flush(ctx context.Context) {
 
 	startTime := time.Now()
 	normal := make([]*nostr.Event, 0, len(batch))
+	inbox := make([]*nostr.Event, 0, len(batch))
 	imports := make([]queueItem, 0, len(batch))
 	for _, item := range batch {
-		if item.dmImport {
+		switch {
+		case item.dmImport:
 			imports = append(imports, item)
-		} else {
+		case item.inbox:
+			inbox = append(inbox, item.event)
+		default:
 			normal = append(normal, item.event)
 		}
 	}
 	result, err := insertBatch(ctx, normal)
+	inboxResult, inboxErr := insertInboxBatch(ctx, inbox)
+	result.Inserted += inboxResult.Inserted
+	result.Duplicates += inboxResult.Duplicates
+	result.Rejected += inboxResult.Rejected
+	result.Uncertain += inboxResult.Uncertain
 	importResult, importReceipts, importErr := insertDMImportBatch(ctx, imports)
 	result.Inserted += importResult.Inserted
 	result.Duplicates += importResult.Duplicates
 	result.Rejected += importResult.Rejected
 	if accepted := importResult.Inserted + importResult.Duplicates; accepted > 0 {
 		metrics.NostrEventsAcceptedTotal.Add(float64(accepted))
+	}
+	if err == nil && inboxErr != nil {
+		err = inboxErr
 	}
 	if err == nil && importErr != nil {
 		err = importErr
@@ -493,7 +529,17 @@ func (w *worker) isDuplicate(event *nostr.Event) bool {
 	return err == nil && isDup
 }
 
+type eventValidator func(context.Context, *nostr.Event) (bool, string)
+
 func insertBatch(ctx context.Context, events []*nostr.Event) (batchResult, error) {
+	return insertBatchWithPolicy(ctx, events, policies.P.ValidateBatchEvent)
+}
+
+func insertInboxBatch(ctx context.Context, events []*nostr.Event) (batchResult, error) {
+	return insertBatchWithPolicy(ctx, events, policies.P.ValidateInboxEvent)
+}
+
+func insertBatchWithPolicy(ctx context.Context, events []*nostr.Event, validate eventValidator) (batchResult, error) {
 	result := batchResult{}
 	if len(events) == 0 {
 		return result, nil
@@ -503,7 +549,7 @@ func insertBatch(ctx context.Context, events []*nostr.Event) (batchResult, error
 	stored := make([]*nostr.Event, 0, len(events))
 
 	for _, evt := range events {
-		reject, reason := policies.P.ValidateBatchEvent(ctx, evt)
+		reject, reason := validate(ctx, evt)
 		if reject {
 			if policies.IsTemporaryRejection(reason) {
 				return result, fmt.Errorf("event policy unavailable: %s", reason)

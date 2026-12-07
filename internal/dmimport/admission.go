@@ -23,7 +23,7 @@ func Allowed(authed string, evt *nostr.Event) bool {
 		return false
 	}
 	switch evt.Kind {
-	case 1059:
+	case 1059, 21059:
 		return hasPTag(evt, authed)
 	case nostr.KindEncryptedDirectMessage:
 		return evt.PubKey == authed || hasPTag(evt, authed)
@@ -73,7 +73,7 @@ func VisibleTo(authed string, evt *nostr.Event) bool {
 // VisibleToWithConcord applies recipient privacy to NIP-17 while letting the
 // caller explicitly opt into the separately author-scoped Concord policy.
 func VisibleToWithConcord(authed string, evt *nostr.Event, concordEnabled bool) bool {
-	if evt == nil || (evt.Kind != 1059 && evt.Kind != nostr.KindEncryptedDirectMessage) {
+	if evt == nil || (evt.Kind != 1059 && evt.Kind != 21059 && evt.Kind != nostr.KindEncryptedDirectMessage) {
 		return true
 	}
 	// Concord wraps do not carry a recipient tag. Their author-scoped query

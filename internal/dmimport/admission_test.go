@@ -15,6 +15,8 @@ func TestAllowed(t *testing.T) {
 	}{
 		{"gift wrap recipient", &nostr.Event{Kind: 1059, Tags: nostr.Tags{{"p", owner}}}, true},
 		{"gift wrap other", &nostr.Event{Kind: 1059, Tags: nostr.Tags{{"p", "other"}}}, false},
+		{"ephemeral gift wrap recipient", &nostr.Event{Kind: 21059, Tags: nostr.Tags{{"p", owner}}}, true},
+		{"ephemeral gift wrap other", &nostr.Event{Kind: 21059, Tags: nostr.Tags{{"p", "other"}}}, false},
 		{"kind 4 author", &nostr.Event{Kind: 4, PubKey: owner}, true},
 		{"kind 4 recipient", &nostr.Event{Kind: 4, Tags: nostr.Tags{{"p", owner}}}, true},
 		{"relay list author", &nostr.Event{Kind: 10050, PubKey: owner}, true},
@@ -37,7 +39,7 @@ func TestAuthorizeRejectsWrongIdentityForEachImportKind(t *testing.T) {
 }
 
 func TestVisibleToRestrictsPrivateDelivery(t *testing.T) {
-	for _, event := range []*nostr.Event{{Kind: 4, PubKey: "owner"}, {Kind: 1059, Tags: nostr.Tags{{"p", "owner"}}}} {
+	for _, event := range []*nostr.Event{{Kind: 4, PubKey: "owner"}, {Kind: 1059, Tags: nostr.Tags{{"p", "owner"}}}, {Kind: 21059, Tags: nostr.Tags{{"p", "owner"}}}} {
 		if !VisibleTo("owner", event) || VisibleTo("other", event) {
 			t.Fatalf("delivery privacy failed for kind %d", event.Kind)
 		}

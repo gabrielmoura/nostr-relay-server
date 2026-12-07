@@ -110,7 +110,7 @@ func HandleConnection(wss *dto.WsServer) {
 	defer listener.RemoveListener(wss)
 	listener.Touch(wss)
 
-	if config.Cfg.Ws.NormalizedAuthMode() == "optional" {
+	if wss.Inbox || config.Cfg.Ws.NormalizedAuthMode() == "optional" {
 		if err := auth.SendAuthChallengeNow(wss); err != nil {
 			log.Logger.Warn("failed to send initial AUTH challenge", zap.Error(err))
 			return
@@ -125,7 +125,7 @@ func HandleConnection(wss *dto.WsServer) {
 	go writeLoop(wss, ticker, lifecycle)
 	needsImportAuthChallenge := config.Cfg.DMImport.Enabled
 	needsGlobalAuthChallenge := config.Cfg.Ws.NormalizedAuthMode() != "optional" && config.Cfg.Ws.AuthEnabled()
-	if (needsImportAuthChallenge || needsGlobalAuthChallenge) && wss.Challenge != "" {
+	if !wss.Inbox && (needsImportAuthChallenge || needsGlobalAuthChallenge) && wss.Challenge != "" {
 		if !sendToWriter(wss.ChanSender, any([]any{"AUTH", wss.Challenge}), lifecycle.done) {
 			log.Logger.Debug("discarded AUTH challenge because WebSocket writer stopped", zap.String("for", wss.RemoteIP))
 		}
@@ -206,7 +206,7 @@ func readLoop(wss *dto.WsServer, lifecycle *connectionLifecycle, cancelConnectio
 		}
 		listener.Touch(wss)
 		authed, _ := wss.AuthSnapshot()
-		if config.Cfg.DMImport.Enabled && authed != "" && isDMImportMessage(message) {
+		if !wss.Inbox && config.Cfg.DMImport.Enabled && authed != "" && isDMImportMessage(message) {
 			if !dispatcher.dispatch(wss.ImportSnapshot(), message) {
 				if !sendToWriter(wss.ChanSender, any(nostr.NoticeEnvelope("rate-limited: DM import dispatch queue is full")), lifecycle.done) {
 					return
