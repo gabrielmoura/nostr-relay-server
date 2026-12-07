@@ -51,9 +51,10 @@ type WsRequest struct {
 type WsServer struct {
 	StartTime  time.Time
 	LastSeen   time.Time
-	UserAgent  string
-	RemoteIP   string
-	Response   http.ResponseWriter //remove
+	UserAgent     string
+	RemoteIP      string
+	NetworkOrigin string
+	Response      http.ResponseWriter //remove
 	Ctx        context.Context
 	Conn       *websocket.Conn
 	Request    *http.Request // remove
@@ -115,6 +116,7 @@ func (ws *WsServer) ImportSnapshot() *WsServer {
 		LastSeen:        ws.LastSeen,
 		UserAgent:       ws.UserAgent,
 		RemoteIP:        ws.RemoteIP,
+		NetworkOrigin:   ws.NetworkOrigin,
 		Response:        ws.Response,
 		Ctx:             ws.Ctx,
 		Conn:            ws.Conn,

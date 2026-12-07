@@ -35,6 +35,7 @@ type ListenerData struct {
 type ConnectionInfo struct {
 	WSID              string `json:"ws_id"`
 	IP                string `json:"ip"`
+	NetworkOrigin     string `json:"network_origin,omitempty"`
 	Authed            string `json:"authed,omitempty"`
 	SubscriptionCount int    `json:"subscription_count"`
 	ConnectedAt       int64  `json:"connected_at"`
@@ -620,9 +621,17 @@ func ActiveConnections() []ConnectionInfo {
 
 	connections := make([]ConnectionInfo, 0, len(localListeners))
 	for ws, subs := range localListeners {
+		ip := ""
+		if ws.Conn != nil {
+			ip = ws.Conn.IP()
+		}
+		if ip == "" {
+			ip = ws.RemoteIP
+		}
 		connections = append(connections, ConnectionInfo{
 			WSID:              getWsID(ws),
-			IP:                ws.Conn.IP(),
+			IP:                ip,
+			NetworkOrigin:     ws.NetworkOrigin,
 			Authed:            ws.Authed,
 			SubscriptionCount: len(subs),
 			ConnectedAt:       ws.StartTime.Unix(),

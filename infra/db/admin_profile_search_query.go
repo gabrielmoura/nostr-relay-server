@@ -6,18 +6,47 @@ import (
 	"strings"
 )
 
+func isHex64(value string) bool {
+	if len(value) != 64 {
+		return false
+	}
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		isHex := (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')
+		if !isHex {
+			return false
+		}
+	}
+	return true
+}
+
 func buildAdminProfileSearchQuery(base string, query string) (string, []any) {
 	query = strings.TrimSpace(query)
 	if query == "" {
 		return base, []any{}
 	}
-	if len(query) == 64 {
+	if isHex64(query) {
 		return base + `
-WHERE public_key = $1 OR public_key ILIKE $2 OR name ILIKE $2 OR display_name ILIKE $2 OR nip05 ILIKE $2`, []any{query, "%" + query + "%"}
+WHERE public_key = $1`, []any{strings.ToLower(query)}
 	}
 	needle := "%" + query + "%"
 	return base + `
 WHERE public_key ILIKE $1 OR name ILIKE $1 OR display_name ILIKE $1 OR nip05 ILIKE $1`, []any{needle}
+}
+
+// HasPublicKeyActivity reports whether a pubkey has any recorded events or ban
+// history in the relay even when no kind-0 profile row exists.
+func (q *Queries) HasPublicKeyActivity(ctx context.Context, pubkey string) (bool, error) {
+	var exists bool
+	err := q.db.QueryRow(ctx, `
+SELECT EXISTS (SELECT 1 FROM event WHERE pubkey = $1)
+    OR EXISTS (
+        SELECT 1
+        FROM banned_users b
+        JOIN profiles p ON p.id = b.user_id
+        WHERE p.public_key = $1
+    )`, pubkey).Scan(&exists)
+	return exists, err
 }
 
 func (q *Queries) SearchProfiles(ctx context.Context, query string, limit int, offset int) ([]Profile, int64, error) {

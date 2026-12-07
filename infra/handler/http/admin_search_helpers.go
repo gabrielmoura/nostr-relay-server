@@ -131,13 +131,22 @@ func mergeFetchRelayList(groups ...[]string) []string {
 	return merged
 }
 
+func stripNostrURIPrefix(value string) string {
+	trimmed := strings.TrimSpace(value)
+	if len(trimmed) >= 6 && strings.EqualFold(trimmed[:6], "nostr:") {
+		return strings.TrimSpace(trimmed[6:])
+	}
+	return trimmed
+}
+
 func normalizePublicKey(value string) (string, error) {
-	value = strings.TrimSpace(value)
+	value = stripNostrURIPrefix(value)
 	if value == "" {
 		return "", fmt.Errorf("missing public key")
 	}
-	if strings.HasPrefix(value, "npub") {
-		prefix, decoded, err := nip19.Decode(value)
+	lower := strings.ToLower(value)
+	if strings.HasPrefix(lower, "npub") {
+		prefix, decoded, err := nip19.Decode(lower)
 		if err != nil || prefix != "npub" {
 			return "", fmt.Errorf("invalid npub: %w", err)
 		}
@@ -145,10 +154,10 @@ func normalizePublicKey(value string) (string, error) {
 		if !ok {
 			return "", fmt.Errorf("invalid npub payload")
 		}
-		return pubkey, nil
+		return strings.ToLower(pubkey), nil
 	}
-	if strings.HasPrefix(value, "nprofile") {
-		prefix, decoded, err := nip19.Decode(value)
+	if strings.HasPrefix(lower, "nprofile") {
+		prefix, decoded, err := nip19.Decode(lower)
 		if err != nil || prefix != "nprofile" {
 			return "", fmt.Errorf("invalid nprofile: %w", err)
 		}
@@ -156,7 +165,10 @@ func normalizePublicKey(value string) (string, error) {
 		if !ok || profile.PublicKey == "" {
 			return "", fmt.Errorf("invalid nprofile payload")
 		}
-		return profile.PublicKey, nil
+		return strings.ToLower(profile.PublicKey), nil
+	}
+	if publicKeyPattern.MatchString(lower) {
+		return lower, nil
 	}
 	return value, nil
 }
@@ -211,15 +223,19 @@ func normalizeAddressValue(value string) (string, error) {
 }
 
 func normalizeSearchQuery(value string) (string, error) {
-	value = strings.TrimSpace(value)
+	value = stripNostrURIPrefix(value)
 	if value == "" {
 		return "", nil
 	}
-	if strings.HasPrefix(value, "npub") || strings.HasPrefix(value, "nprofile") {
-		return normalizePublicKey(value)
+	lower := strings.ToLower(value)
+	if strings.HasPrefix(lower, "npub") || strings.HasPrefix(lower, "nprofile") {
+		return normalizePublicKey(lower)
 	}
-	if strings.HasPrefix(value, "note") || strings.HasPrefix(value, "nevent") {
-		return normalizeEventID(value)
+	if strings.HasPrefix(lower, "note") || strings.HasPrefix(lower, "nevent") {
+		return normalizeEventID(lower)
+	}
+	if publicKeyPattern.MatchString(lower) {
+		return lower, nil
 	}
 	return value, nil
 }

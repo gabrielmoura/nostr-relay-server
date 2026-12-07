@@ -94,6 +94,7 @@ type adminLoggedUserResponse struct {
 type adminConnectionResponse struct {
 	WSID              string `json:"ws_id"`
 	IP                string `json:"ip"`
+	NetworkOrigin     string `json:"network_origin,omitempty"`
 	Authed            string `json:"authed,omitempty"`
 	SubscriptionCount int    `json:"subscription_count"`
 	ConnectedAt       string `json:"connected_at,omitempty"`

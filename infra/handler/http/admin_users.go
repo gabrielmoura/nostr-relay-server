@@ -80,6 +80,20 @@ func SearchUsers() fiber.Handler {
 			return internalServerError(c, err)
 		}
 
+		if total == 0 && offset == 0 && publicKeyPattern.MatchString(query) {
+			hasActivity := isAuthedPubkeyConnected(query)
+			if !hasActivity {
+				hasActivity, err = db.DbQueries.HasPublicKeyActivity(c.UserContext(), query)
+				if err != nil {
+					return internalServerError(c, err)
+				}
+			}
+			if hasActivity {
+				profiles = []dbmodel.Profile{{PublicKey: query, Name: query}}
+				total = 1
+			}
+		}
+
 		pubkeys := make([]string, 0, len(profiles))
 		for _, profile := range profiles {
 			pubkeys = append(pubkeys, profile.PublicKey)
@@ -103,6 +117,15 @@ func SearchUsers() fiber.Handler {
 
 		return c.JSON(newAdminPage(items, int(total), limit, offset))
 	}
+}
+
+func isAuthedPubkeyConnected(pubkey string) bool {
+	for _, conn := range listener.AuthedConnections() {
+		if strings.EqualFold(conn.Authed, pubkey) {
+			return true
+		}
+	}
+	return false
 }
 
 func UserProfile() fiber.Handler {

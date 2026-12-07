@@ -25,27 +25,27 @@ func TestConnectionQueriesGraphQLUseListenerSnapshotsWithPagination(t *testing.T
 	}{
 		{
 			name:  "active connections",
-			query: `query { activeConnections(page: {limit: 1, offset: 1}) { pageInfo { total limit offset hasMore } items { wsid ip authed subscriptionCount connectedAt lastSeenAt userAgent } } }`,
+			query: `query { activeConnections(page: {limit: 1, offset: 1}) { pageInfo { total limit offset hasMore } items { wsid ip networkOrigin authed subscriptionCount connectedAt lastSeenAt userAgent } } }`,
 			active: []listener.ConnectionInfo{
-				{WSID: "ws-first", IP: "192.0.2.1", SubscriptionCount: 1, ConnectedAt: 1, LastSeenAt: 2},
-				{WSID: "ws-second", IP: "192.0.2.2", Authed: "pubkey", SubscriptionCount: 3, ConnectedAt: 10, LastSeenAt: 20, UserAgent: "nostr-client"},
+				{WSID: "ws-first", IP: "192.0.2.1", NetworkOrigin: "clearnet", SubscriptionCount: 1, ConnectedAt: 1, LastSeenAt: 2},
+				{WSID: "ws-second", IP: "127.0.0.1", NetworkOrigin: "tor", Authed: "pubkey", SubscriptionCount: 3, ConnectedAt: 10, LastSeenAt: 20, UserAgent: "nostr-client"},
 			},
 			wantWSID:    "ws-second",
 			wantOffset:  1,
-			wantItem:    connectionQueryItem{WSID: "ws-second", IP: "192.0.2.2", Authed: "pubkey", SubscriptionCount: 3, ConnectedAt: "1970-01-01T00:00:10Z", LastSeenAt: "1970-01-01T00:00:20Z", UserAgent: "nostr-client"},
+			wantItem:    connectionQueryItem{WSID: "ws-second", IP: "127.0.0.1", NetworkOrigin: "tor", Authed: "pubkey", SubscriptionCount: 3, ConnectedAt: "1970-01-01T00:00:10Z", LastSeenAt: "1970-01-01T00:00:20Z", UserAgent: "nostr-client"},
 			wantHasMore: false,
 			wantActive:  1,
 		},
 		{
 			name:  "authenticated connections",
-			query: `query { authedConnections(page: {limit: 1, offset: 0}) { pageInfo { total limit offset hasMore } items { wsid ip authed subscriptionCount connectedAt lastSeenAt userAgent } } }`,
+			query: `query { authedConnections(page: {limit: 1, offset: 0}) { pageInfo { total limit offset hasMore } items { wsid ip networkOrigin authed subscriptionCount connectedAt lastSeenAt userAgent } } }`,
 			authed: []listener.ConnectionInfo{
-				{WSID: "ws-auth-first", IP: "198.51.100.1", Authed: "pubkey-first", SubscriptionCount: 2, ConnectedAt: 30, LastSeenAt: 40, UserAgent: "client-first"},
-				{WSID: "ws-auth-second", IP: "198.51.100.2", Authed: "pubkey-second", SubscriptionCount: 4, ConnectedAt: 50, LastSeenAt: 60, UserAgent: "client-second"},
+				{WSID: "ws-auth-first", IP: "127.0.0.1", NetworkOrigin: "i2p", Authed: "pubkey-first", SubscriptionCount: 2, ConnectedAt: 30, LastSeenAt: 40, UserAgent: "client-first"},
+				{WSID: "ws-auth-second", IP: "198.51.100.2", NetworkOrigin: "clearnet", Authed: "pubkey-second", SubscriptionCount: 4, ConnectedAt: 50, LastSeenAt: 60, UserAgent: "client-second"},
 			},
 			wantWSID:    "ws-auth-first",
 			wantOffset:  0,
-			wantItem:    connectionQueryItem{WSID: "ws-auth-first", IP: "198.51.100.1", Authed: "pubkey-first", SubscriptionCount: 2, ConnectedAt: "1970-01-01T00:00:30Z", LastSeenAt: "1970-01-01T00:00:40Z", UserAgent: "client-first"},
+			wantItem:    connectionQueryItem{WSID: "ws-auth-first", IP: "127.0.0.1", NetworkOrigin: "i2p", Authed: "pubkey-first", SubscriptionCount: 2, ConnectedAt: "1970-01-01T00:00:30Z", LastSeenAt: "1970-01-01T00:00:40Z", UserAgent: "client-first"},
 			wantHasMore: true,
 			wantAuthed:  1,
 		},
@@ -134,6 +134,7 @@ type connectionQueryPageInfo struct {
 type connectionQueryItem struct {
 	WSID              string `json:"wsid"`
 	IP                string `json:"ip"`
+	NetworkOrigin     string `json:"networkOrigin"`
 	Authed            string `json:"authed"`
 	SubscriptionCount int    `json:"subscriptionCount"`
 	ConnectedAt       string `json:"connectedAt"`

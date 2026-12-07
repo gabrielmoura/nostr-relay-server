@@ -7,6 +7,8 @@ BINARY_NAME  := nrserver
 CMD_PATH     := ./cmd/nrserver
 BUILD_DIR    := bin
 DASH_DIR     := infra/dash
+DASH_LOCK    := $(DASH_DIR)/pnpm-lock.yaml
+DASH_STAMP   := $(DASH_DIR)/node_modules/.install-stamp
 
 VERSION      := $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT       := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
@@ -27,6 +29,9 @@ LDFLAGS := -w -s \
 COMMON_FLAGS := -a -trimpath -buildvcs=false -installsuffix cgo -ldflags="$(LDFLAGS)"
 
 .DEFAULT_GOAL := help
+
+# Remove artefatos parciais (ex.: binário truncado) quando um comando falha.
+.DELETE_ON_ERROR:
 
 .PHONY: generate-relaysync
 generate-relaysync: ## Gera o schema Protobuf do RelaySync v2
@@ -54,12 +59,25 @@ help: ## Mostra esta ajuda
 # -----------------------------------------------------------------------------
 # Builds por plataforma
 # -----------------------------------------------------------------------------
-.PHONY: build-prerequisites
-build-prerequisites: ## Gera o dashboard embutido
+# O install só roda quando package.json/lockfile/workspace/.npmrc mudam.
+# O stamp fica dentro de node_modules, então apagar node_modules o invalida.
+$(DASH_STAMP): $(DASH_LOCK) $(DASH_DIR)/package.json $(DASH_DIR)/pnpm-workspace.yaml
 	@echo "==> Installing dashboard dependencies"
 	pnpm --dir $(DASH_DIR) install --frozen-lockfile
+	@touch $@
+
+.PHONY: dashboard-deps
+dashboard-deps: $(DASH_STAMP) ## Instala deps do dashboard (somente se o lockfile mudou)
+
+.PHONY: build-prerequisites
+build-prerequisites: $(DASH_STAMP) ## Gera o dashboard embutido
 	@echo "==> Building embedded dashboard assets"
 	pnpm --dir $(DASH_DIR) build
+
+.PHONY: check
+check: $(DASH_STAMP) ## Typecheck + testes do dashboard
+	pnpm --dir $(DASH_DIR) run typecheck
+	pnpm --dir $(DASH_DIR) run test
 
 .PHONY: linux-pc
 linux-pc: build-prerequisites ## Build para Linux PC (x86-64)

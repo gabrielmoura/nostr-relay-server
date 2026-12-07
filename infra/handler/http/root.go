@@ -255,6 +255,8 @@ func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, lim
 			now := time.Now().UTC()
 			userAgent := c.Get("User-Agent")
 			remoteIP := c.IP()
+			trustedProxy := cfg != nil && len(cfg.Security.TrustedProxies) > 0 && c.IsProxyTrusted()
+			networkOrigin := ClassifyNetworkOrigin(c.Get(fiber.HeaderHost), c.Get("X-Forwarded-Host"), trustedProxy, remoteIP)
 			c.Locals("allowed", true)
 			c.Locals("ua", userAgent)
 			c.Locals("wss", &dto.WsServer{
@@ -266,6 +268,7 @@ func rootUpgrade(cfg *config.Config, landing fiber.Handler, allowNIP86 bool, lim
 				LastSeen:        now,
 				UserAgent:       userAgent,
 				RemoteIP:        remoteIP,
+				NetworkOrigin:   networkOrigin,
 				NegentropyAllow: negentropyAllow,
 				DMImportAllow:   dmImportAllow,
 			})

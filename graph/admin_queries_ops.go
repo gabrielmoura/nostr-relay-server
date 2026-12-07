@@ -13,6 +13,25 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
+type restAdminLabelTarget struct {
+	Type      string  `json:"type"`
+	Value     string  `json:"value"`
+	RelayHint *string `json:"relayHint"`
+}
+
+type restAdminLabelEvent struct {
+	ID         string                `json:"id"`
+	Pubkey     string                `json:"pubkey"`
+	AuthorNpub *string               `json:"authorNpub"`
+	CreatedAt  int                   `json:"createdAt"`
+	Kind       int32                 `json:"kind"`
+	Content    string                `json:"content"`
+	Namespace  string                `json:"namespace"`
+	Labels     []string              `json:"labels"`
+	Target     *restAdminLabelTarget `json:"target"`
+	Tags       []*model.NostrTag     `json:"tags"`
+}
+
 func (r *Resolver) labels(ctx context.Context, filter *model.AdminLabelFilterInput, page *model.OffsetPageInput) (*model.AdminLabelPage, error) {
 	query := adminPageQuery(page)
 	if filter != nil {
@@ -39,14 +58,51 @@ func (r *Resolver) labels(ctx context.Context, filter *model.AdminLabelFilterInp
 	if err != nil {
 		return nil, err
 	}
-	items, pageInfo, err := decodeRESTPage[model.AdminLabelEvent](payload)
+	items, pageInfo, err := decodeRESTPage[restAdminLabelEvent](payload)
 	if err != nil {
 		return nil, err
 	}
+	return &model.AdminLabelPage{PageInfo: pageInfo, Items: mapValidLabelEvents(items)}, nil
+}
+
+func mapValidLabelEvents(items []*restAdminLabelEvent) []*model.AdminLabelEvent {
+	validItems := make([]*model.AdminLabelEvent, 0, len(items))
 	for _, item := range items {
-		item.Target.Type = model.LabelTargetType(strings.ToUpper(item.Target.Type.String()))
+		// Older label events can lack a parseable target, and the REST handler
+		// emits lowercase target types while the GraphQL enum is uppercase.
+		if item == nil || item.Target == nil || strings.TrimSpace(item.Target.Value) == "" {
+			continue
+		}
+		targetType := model.LabelTargetType(strings.ToUpper(strings.TrimSpace(item.Target.Type)))
+		if !targetType.IsValid() {
+			continue
+		}
+		labels := item.Labels
+		if labels == nil {
+			labels = []string{}
+		}
+		tags := item.Tags
+		if tags == nil {
+			tags = []*model.NostrTag{}
+		}
+		validItems = append(validItems, &model.AdminLabelEvent{
+			ID:         item.ID,
+			Pubkey:     item.Pubkey,
+			AuthorNpub: item.AuthorNpub,
+			CreatedAt:  item.CreatedAt,
+			Kind:       item.Kind,
+			Content:    item.Content,
+			Namespace:  item.Namespace,
+			Labels:     labels,
+			Target: &model.AdminLabelTarget{
+				Type:      targetType,
+				Value:     item.Target.Value,
+				RelayHint: item.Target.RelayHint,
+			},
+			Tags: tags,
+		})
 	}
-	return &model.AdminLabelPage{PageInfo: pageInfo, Items: items}, nil
+	return validItems
 }
 
 func (r *Resolver) labelsSummary(ctx context.Context, filter *model.AdminLabelFilterInput) (*model.AdminLabelsSummary, error) {

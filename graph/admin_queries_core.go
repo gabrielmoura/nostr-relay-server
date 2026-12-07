@@ -57,6 +57,7 @@ func adminConnectionPage(connections []listener.ConnectionInfo, page *model.Offs
 		item := &model.AdminConnection{
 			Wsid:              connection.WSID,
 			IP:                connection.IP,
+			NetworkOrigin:     optionalString(connection.NetworkOrigin),
 			Authed:            optionalString(connection.Authed),
 			SubscriptionCount: int32(connection.SubscriptionCount),
 			ConnectedAt:       unixTimestamp(connection.ConnectedAt),

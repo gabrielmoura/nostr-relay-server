@@ -148,6 +148,7 @@ func mapConnectionsPage(connections []listener.ConnectionInfo, limit int, offset
 		items = append(items, adminConnectionResponse{
 			WSID:              item.WSID,
 			IP:                item.IP,
+			NetworkOrigin:     item.NetworkOrigin,
 			Authed:            item.Authed,
 			SubscriptionCount: item.SubscriptionCount,
 			ConnectedAt:       formatUnix(item.ConnectedAt),

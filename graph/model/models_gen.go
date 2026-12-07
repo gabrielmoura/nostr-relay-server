@@ -229,6 +229,7 @@ type AdminBlossomWorkerPage struct {
 type AdminConnection struct {
 	Wsid              string  `json:"wsid"`
 	IP                string  `json:"ip"`
+	NetworkOrigin     *string `json:"networkOrigin,omitempty"`
 	Authed            *string `json:"authed,omitempty"`
 	SubscriptionCount int32   `json:"subscriptionCount"`
 	ConnectedAt       *string `json:"connectedAt,omitempty"`

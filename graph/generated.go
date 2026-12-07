@@ -194,6 +194,7 @@ type ComplexityRoot struct {
 		ConnectedAt       func(childComplexity int) int
 		IP                func(childComplexity int) int
 		LastSeenAt        func(childComplexity int) int
+		NetworkOrigin     func(childComplexity int) int
 		SubscriptionCount func(childComplexity int) int
 		UserAgent         func(childComplexity int) int
 		Wsid              func(childComplexity int) int
@@ -1514,6 +1515,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminConnection.LastSeenAt(childComplexity), true
+	case "AdminConnection.networkOrigin":
+		if e.ComplexityRoot.AdminConnection.NetworkOrigin == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminConnection.NetworkOrigin(childComplexity), true
 	case "AdminConnection.subscriptionCount":
 		if e.ComplexityRoot.AdminConnection.SubscriptionCount == nil {
 			break
@@ -4578,6 +4585,8 @@ func (ec *executionContext) childFields_AdminConnection(ctx context.Context, fie
 		return ec.fieldContext_AdminConnection_wsid(ctx, field)
 	case "ip":
 		return ec.fieldContext_AdminConnection_ip(ctx, field)
+	case "networkOrigin":
+		return ec.fieldContext_AdminConnection_networkOrigin(ctx, field)
 	case "authed":
 		return ec.fieldContext_AdminConnection_authed(ctx, field)
 	case "subscriptionCount":
@@ -9524,6 +9533,29 @@ func (ec *executionContext) _AdminConnection_ip(ctx context.Context, field graph
 	)
 }
 func (ec *executionContext) fieldContext_AdminConnection_ip(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminConnection", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminConnection_networkOrigin(ctx context.Context, field graphql.CollectedField, obj *model.AdminConnection) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminConnection_networkOrigin(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NetworkOrigin, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminConnection_networkOrigin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("AdminConnection", field, false, false, errors.New("field of type String does not have child fields"))
 }
 
@@ -23324,6 +23356,8 @@ func (ec *executionContext) _AdminConnection(ctx context.Context, sel ast.Select
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "networkOrigin":
+			out.Values[i] = ec._AdminConnection_networkOrigin(ctx, field, obj)
 		case "authed":
 			out.Values[i] = ec._AdminConnection_authed(ctx, field, obj)
 		case "subscriptionCount":
