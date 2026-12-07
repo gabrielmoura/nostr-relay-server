@@ -125,11 +125,12 @@ func (q *Queries) DeleteOldsEvents(ctx context.Context, arg DeleteOldsEventsPara
 
 func (q *Queries) InsertEvent(ctx context.Context, arg *nostr.Event) error {
 	res, err := q.db.Exec(ctx, insertEvent, arg.ID, arg.PubKey, arg.CreatedAt, arg.Kind, arg.Tags, arg.Content, arg.Sig)
+	if err != nil {
+		return err
+	}
 	if res.RowsAffected() == 0 {
 		return ErrDupEvent
 	}
-	if err == nil {
-		_ = cache.InvalidateQueryCache()
-	}
-	return err
+	_ = cache.InvalidateQueryCache()
+	return nil
 }

@@ -107,6 +107,23 @@ Filters define which events to subscribe to:
 }
 ```
 
+### COUNT Semantics
+
+`COUNT` follows NIP-45. Exact totals are only allowed for filters that scope the
+query to at least one author **and** a non-empty list of kinds drawn from
+`[0, 10002, 14, 15, 13, 1059, 4, 443, 444, 445, 10051]`. For those filters the
+`limit` is ignored and the full match set is counted.
+
+Every other filter keeps the effective request limit as a cap: the relay counts
+at most `limit` matching rows by evaluating the match set through a limited
+subquery. This includes author-only filters, kind-only filters, kinds outside the
+allowlist, and filters that use IDs, tags, search, `since` or `until`.
+
+Author-only, kind-only and author+kind counts use prepared statements backed by
+`idx_event_pubkey_created_at`, `kindtimeidx` and `idx_event_author_kind`,
+including capped variants. Internal administrative totals use the exact count
+path and are never capped.
+
 ### NIP-29 Validation Scope
 
 - `EVENT`: when `nip29.enabled=true`, relay-side group validation only applies to explicit NIP-29 kinds (`9000`-`9022`, `39000`-`39003`). Events outside that scope are accepted or rejected only by the generic relay/security policies.

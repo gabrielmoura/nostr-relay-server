@@ -9,15 +9,29 @@ import (
 )
 
 func BuildQuery(filter nostr.Filter, cfg *config.RelayConfig, doCount bool) (string, []any, error) {
-	return buildQuery(filter, cfg, doCount, false, false)
+	return buildQuery(filter, cfg, doCount, false, false, !doCount)
+}
+
+// BuildCountQuery builds a COUNT query. A positive limit caps the count by
+// evaluating the match set through a limited subquery; zero (or less) counts
+// every matching row.
+func BuildCountQuery(filter nostr.Filter, cfg *config.RelayConfig, limit int) (string, []any, error) {
+	if limit <= 0 {
+		return buildQuery(filter, cfg, true, false, false, false)
+	}
+
+	whereClause, params, _ := buildWhereClause(filter, cfg, ParseSearchQuery(filter.Search))
+	placeholder := addParam(&params, limit)
+	return "SELECT COUNT(*) FROM (SELECT 1 FROM event WHERE " + whereClause +
+		" LIMIT " + placeholder + ") AS capped", params, nil
 }
 
 // BuildChronologicalQuery orders search and non-search results by time and ID.
 func BuildChronologicalQuery(filter nostr.Filter, cfg *config.RelayConfig, ascending bool) (string, []any, error) {
-	return buildQuery(filter, cfg, false, true, ascending)
+	return buildQuery(filter, cfg, false, true, ascending, true)
 }
 
-func buildQuery(filter nostr.Filter, cfg *config.RelayConfig, doCount, chronological, ascending bool) (string, []any, error) {
+func buildQuery(filter nostr.Filter, cfg *config.RelayConfig, doCount, chronological, ascending, applyLimit bool) (string, []any, error) {
 	search := ParseSearchQuery(filter.Search)
 	whereClause, params, searchPlaceholder := buildWhereClause(filter, cfg, search)
 
@@ -45,8 +59,10 @@ func buildQuery(filter nostr.Filter, cfg *config.RelayConfig, doCount, chronolog
 		}
 	}
 
-	builder.WriteString(" LIMIT ")
-	builder.WriteString(addParam(&params, filter.Limit))
+	if applyLimit {
+		builder.WriteString(" LIMIT ")
+		builder.WriteString(addParam(&params, filter.Limit))
+	}
 
 	return builder.String(), params, nil
 }

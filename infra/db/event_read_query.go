@@ -85,10 +85,25 @@ func (q *Queries) QueryEvents(ctx context.Context, filter nostr.Filter) ([]*nost
 }
 
 func (q *Queries) CountEvents(ctx context.Context, filter nostr.Filter) (int64, error) {
+	filter, uncapped, err := helper.NormalizeAndValidateCountFilter(&config.Cfg.Relay, filter)
+	if err != nil {
+		return 0, err
+	}
+	return q.countEvents(ctx, filter, uncapped)
+}
+
+// CountEventsExact returns the exact total for internal and administrative
+// consumers. Unlike the NIP-45 CountEvents path it never applies a cap.
+func (q *Queries) CountEventsExact(ctx context.Context, filter nostr.Filter) (int64, error) {
 	filter, err := helper.NormalizeAndValidateFilter(&config.Cfg.Relay, filter)
 	if err != nil {
 		return 0, err
 	}
+	filter.Limit = 0
+	return q.countEvents(ctx, filter, true)
+}
+
+func (q *Queries) countEvents(ctx context.Context, filter nostr.Filter, uncapped bool) (int64, error) {
 	cacheKey := helper.NormalizedFilterHash(filter, true)
 	if raw, ok := cache.GetQueryResult(cacheKey); ok {
 		cache.QueryCacheHit(cacheKey)
@@ -101,7 +116,7 @@ func (q *Queries) CountEvents(ctx context.Context, filter nostr.Filter) (int64, 
 
 	cache.QueryCacheMiss(cacheKey)
 	metrics.NostrRedisQueryCacheResult.WithLabelValues("miss").Inc()
-	query, params, err := countEventsStatement(filter)
+	query, params, err := countEventsStatement(filter, uncapped)
 	if err != nil {
 		return 0, err
 	}
@@ -121,9 +136,13 @@ func queryEventsStatement(filter nostr.Filter) (string, []any, error) {
 	return helper.BuildQuery(filter, &config.Cfg.Relay, false)
 }
 
-func countEventsStatement(filter nostr.Filter) (string, []any, error) {
-	if stmt, stmtParams, ok := preparedCountForFilter(&config.Cfg.Relay, filter); ok {
+func countEventsStatement(filter nostr.Filter, uncapped bool) (string, []any, error) {
+	if stmt, stmtParams, ok := preparedCountForFilter(&config.Cfg.Relay, filter, uncapped); ok {
 		return stmt, stmtParams, nil
 	}
-	return helper.BuildQuery(filter, &config.Cfg.Relay, true)
+	limit := 0
+	if !uncapped {
+		limit = filter.Limit
+	}
+	return helper.BuildCountQuery(filter, &config.Cfg.Relay, limit)
 }

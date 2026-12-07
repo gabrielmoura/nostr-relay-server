@@ -14,13 +14,19 @@ type statementPreparer interface {
 }
 
 const (
-	StmtEventByID          = "ps_event_by_id"
-	StmtEventsByPubkey     = "ps_events_by_pubkey"
-	StmtEventsByKind       = "ps_events_by_kind"
-	StmtEventsByPubkeyKind = "ps_events_by_pubkey_kind"
-	StmtCountByFilter      = "ps_count_by_filter"
-	StmtEventsByTag        = "ps_events_by_tag"
-	StmtEventsRecent       = "ps_events_recent"
+	StmtEventByID               = "ps_event_by_id"
+	StmtEventsByPubkey          = "ps_events_by_pubkey"
+	StmtEventsByKind            = "ps_events_by_kind"
+	StmtEventsByPubkeyKind      = "ps_events_by_pubkey_kind"
+	StmtCountByAuthor           = "ps_count_by_author"
+	StmtCountByKind             = "ps_count_by_kind"
+	StmtCountByAuthorKind       = "ps_count_by_author_kind"
+	StmtCountByAuthorKinds      = "ps_count_by_author_kinds"
+	StmtCountCappedByAuthor     = "ps_count_capped_by_author"
+	StmtCountCappedByKind       = "ps_count_capped_by_kind"
+	StmtCountCappedByAuthorKind = "ps_count_capped_by_author_kind"
+	StmtEventsByTag             = "ps_events_by_tag"
+	StmtEventsRecent            = "ps_events_recent"
 )
 
 var stmtSQLs = map[string]string{
@@ -51,10 +57,49 @@ var stmtSQLs = map[string]string{
 		ORDER BY created_at DESC, id
 		LIMIT $3
 	`,
-	StmtCountByFilter: `
+	StmtCountByAuthor: `
 		SELECT COUNT(*) 
 		FROM event 
 		WHERE pubkey = $1
+	`,
+	StmtCountByKind: `
+		SELECT COUNT(*) 
+		FROM event 
+		WHERE kind = $1
+	`,
+	StmtCountByAuthorKind: `
+		SELECT COUNT(*) 
+		FROM event 
+		WHERE pubkey = $1 AND kind = $2
+	`,
+	StmtCountByAuthorKinds: `
+		SELECT COUNT(*) 
+		FROM event 
+		WHERE pubkey = $1 AND kind = ANY($2::int[])
+	`,
+	StmtCountCappedByAuthor: `
+		SELECT COUNT(*) 
+		FROM (
+			SELECT 1 FROM event 
+			WHERE pubkey = $1 
+			LIMIT $2
+		) AS capped
+	`,
+	StmtCountCappedByKind: `
+		SELECT COUNT(*) 
+		FROM (
+			SELECT 1 FROM event 
+			WHERE kind = $1 
+			LIMIT $2
+		) AS capped
+	`,
+	StmtCountCappedByAuthorKind: `
+		SELECT COUNT(*) 
+		FROM (
+			SELECT 1 FROM event 
+			WHERE pubkey = $1 AND kind = $2 
+			LIMIT $3
+		) AS capped
 	`,
 	StmtEventsByTag: `
 		SELECT id, pubkey, created_at, kind, tags, content, sig 

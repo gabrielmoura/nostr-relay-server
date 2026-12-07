@@ -362,7 +362,9 @@ Profile-labeling support:
 
 ### Count Queries
 
-Same filters as event queries but returns `COUNT(*)`.
+Same filters as event queries but returns `COUNT(*)`. Exact totals are limited to
+author-scoped filters whose kinds are in the DM/metadata allowlist; every other
+filter is capped by the effective request limit.
 
 ---
 

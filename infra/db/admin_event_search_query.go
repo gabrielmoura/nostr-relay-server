@@ -41,7 +41,7 @@ func (q *Queries) CountEventsSince(ctx context.Context, since int64) (int64, err
 
 func (q *Queries) QueryEventsWindow(ctx context.Context, filter nostr.Filter, offset int) ([]*nostr.Event, int64, error) {
 	filter = helper.NormalizeFilter(&config.Cfg.Relay, filter)
-	total, err := q.CountEvents(ctx, filter)
+	total, err := q.CountEventsExact(ctx, filter)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -102,7 +102,7 @@ func (q *Queries) queryEventsWindow(ctx context.Context, filter nostr.Filter, of
 func (q *Queries) GetEventAggregates(ctx context.Context, filter nostr.Filter) (EventAggregates, error) {
 	filter = helper.NormalizeFilter(&config.Cfg.Relay, filter)
 	whereClause, params := helper.BuildWhereClause(filter, &config.Cfg.Relay)
-	total, err := q.CountEvents(ctx, filter)
+	total, err := q.CountEventsExact(ctx, filter)
 	if err != nil {
 		return EventAggregates{}, err
 	}
