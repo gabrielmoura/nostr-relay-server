@@ -1,159 +1,201 @@
-# NostrPool
+# nostrpool
 
-`NostrPool` é uma biblioteca Go que gerencia um pool de conexões com relays [Nostr](https://github.com/nostr-protocol/nostr). Ela simplifica a interação com múltiplos relays, agregando eventos de inscrições e distribuindo publicações de forma concorrente e resiliente.
+Pool de relays [Nostr](https://github.com/nostr-protocol/nostr) em Go, com conexões supervisionadas, inscrições persistentes e publicação concorrente.
 
-Este pacote utiliza um padrão Singleton para o pool, garantindo que uma única instância gerencie todas as conexões de relays durante o ciclo de vida da aplicação.
+Requer **Go 1.24+**.
 
-## ✨ Funcionalidades
+## Recursos
 
-- **Gerenciamento de Múltiplos Relays**: Conecte-se a vários relays Nostr simultaneamente.
-- **Padrão Singleton**: Uma única instância do pool é compartilhada em toda a aplicação.
-- **Publicação e Inscrição Simplificadas**: Funções `Publish` e `Subscribe` de alto nível que operam em todos os relays conectados.
-- **Agregação de Eventos**: Receba eventos de todos os relays em um único canal Go (`chan`).
-- **Reconexão Automática**: Tenta reconectar-se a um relay se uma operação de publicação ou inscrição falhar.
-- **Manipulação de Timeouts**: As operações de rede possuem timeouts para evitar bloqueios indefinidos.
+- Reconexão automática com backoff configurável e suspensão temporária de relays instáveis
+- Canal por inscrição ou canal agregado do pool
+- EOSE por relay e agregado
+- Deduplicação, validação de ID e instância única por evento (Flyweight)
+- Publicação com quórum, novas tentativas e AUTH (NIP-42)
+- Relays somente leitura ou somente escrita, contagem (NIP-45) e observadores
 
-## 📦 Instalação
+## Instalação
 
 ```sh
 go get github.com/gabrielmoura/nostr-relay-server/pkg/nostrpool
 ```
-*(**Nota**: Substitua `SEU-USUARIO/nostrpool` pelo caminho de importação real do seu pacote).*
 
-## 🚀 Uso
-
-A utilização do pool é simples e direta. Primeiro, inicialize o pool com os relays desejados e, em seguida, use as funções `Publish` e `Subscribe`.
-
-### Exemplo Completo
-
-Abaixo está um exemplo completo que demonstra como inicializar o pool, publicar um evento e se inscrever para receber novos eventos.
+## Início rápido
 
 ```go
-package main
+pool := nostrpool.New(ctx)
+defer pool.Close()
 
-import (
-	"fmt"
-	"log"
-	"time"
+if _, err := pool.Add("wss://nos.lol"); err != nil {
+	return err
+}
+events, err := pool.Query(ctx, nostr.Filters{{Kinds: []int{1}, Limit: 10}})
+```
 
-	"github.com/nbd-wtf/go-nostr"
-	"github.com/nbd-wtf/go-nostr/nip19"
-	"github.com/SEU-USUARIO/nostrpool" // Substitua pelo caminho correto do seu pacote
-)
+Exemplo completo em [`example/main.go`](example/main.go): `go run ./pkg/nostrpool/example`.
 
-func main() {
-	// 1. Inicialize o pool com os URLs dos relays desejados
-	// A função Init pode retornar um erro se a conexão com o primeiro relay falhar,
-	// mas continuará tentando conectar-se aos outros.
-	relayURLs := []string{
-		"wss://relay.damus.io",
-		"wss://relay.snort.social",
-		"wss://nos.lol",
-	}
-	if err := nostrpool.Init(relayURLs); err != nil {
-		log.Printf("Erro ao inicializar com alguns relays, mas continuando: %v", err)
-	}
+## Relays
 
-	// --- Publicando um Evento ---
+```go
+pool.Add(url)                          // leitura e escrita
+pool.Add(url, nostrpool.ReadOnly())    // ou WriteOnly()
+pool.Add(url, nostrpool.RelaySigner(signer), nostrpool.RelayBackoff(b))
+pool.WaitConnected(ctx, 2)             // aguarda 2 conexões
+pool.Remove(url)
+```
 
-	// Para publicar, você precisa de uma chave privada.
-	// Em uma aplicação real, carregue isso de uma configuração segura.
-	sk := nostr.GeneratePrivateKey()
-	pk, _ := nostr.GetPublicKey(sk)
-	npub, _ := nip19.EncodePublicKey(pk)
+`Add` não bloqueia: a conexão acontece em segundo plano.
 
-	fmt.Printf("Publicando como: %s\n", npub)
+## Inscrições
 
-	ev := nostr.Event{
-		PubKey:    pk,
-		CreatedAt: nostr.Now(),
-		Kind:      nostr.KindTextNote,
-		Content:   "Olá, Nostr, a partir do NostrPool! " + time.Now().Format(time.RFC3339),
-		Tags:      nostr.Tags{{"t", "nostrpool-example"}},
-	}
+Persistem até `Close()` ou o fim do `ctx`, reinscrevendo-se após quedas.
 
-	// Assina o evento com a chave privada
-	if err := ev.Sign(sk); err != nil {
-		log.Fatalf("Erro ao assinar o evento: %v", err)
-	}
+```go
+sub, err := pool.Subscribe(ctx, filters, nostrpool.Label("feed"))
+if err != nil {
+	return err
+}
+defer sub.Close()
 
-	// Publica o evento em todos os relays do pool
-	if err := nostrpool.Publish(&ev); err != nil {
-		// Retorna o primeiro erro encontrado, mas tenta publicar em todos os relays
-		log.Printf("Erro ao publicar em pelo menos um relay: %v", err)
-	} else {
-		fmt.Println("Evento publicado com sucesso em todos os relays conectados!")
-	}
-
-	fmt.Println("\n---\n")
-	time.Sleep(2 * time.Second) // Pausa para garantir que o evento foi propagado
-
-	// --- Inscrevendo-se para Receber Eventos ---
-
-	fmt.Println("Inscrevendo-se para receber eventos de notas de texto...")
-	filters := nostr.Filters{
-		{
-			Kinds: []int{nostr.KindTextNote},
-			Tags:  nostr.TagMap{"#t": []string{"nostrpool-example"}},
-			Limit: 5, // Limita a 5 eventos por relay
-		},
-	}
-
-	// O canal de eventos unificado
-	eventChan, err := nostrpool.Subscribe(filters)
-	if err != nil {
-		log.Fatalf("Erro ao se inscrever: %v", err)
-	}
-
-	fmt.Println("Aguardando eventos... (o programa será encerrado em 15 segundos)")
-
-	// Processa os eventos recebidos do canal unificado
-	// O canal será fechado quando o contexto da inscrição expirar (10s) ou
-	// quando todas as goroutines de subscrição terminarem.
-	for event := range eventChan {
-		fmt.Printf("Evento recebido (ID: %.10s...): %s\n", event.ID, event.Content)
-	}
-
-	fmt.Println("Inscrição encerrada.")
+for d := range sub.Events() {
+	fmt.Println(d.Relay, d.Stored, d.Event.ID)
 }
 ```
 
-## 📖 API
+| Método | Função |
+|---|---|
+| `Events()` | canal próprio, fechado ao encerrar |
+| `EOSE()` | fecha quando os relays iniciais terminam o histórico, ou no timeout |
+| `RelayEOSE()` | URL de cada relay que enviou EOSE (descarta se o buffer encher) |
+| `Pending()` | relays ainda sem EOSE |
+| `UpdateFilters(f)` | troca os filtros sem recriar o canal |
+| `Done()`, `Err()` | término e causa |
+| `Dropped()` | eventos descartados por estouro |
 
-### `Init(relayURLs []string) error`
-Inicializa o pool de relays singleton. Esta função deve ser chamada **apenas uma vez** no início da sua aplicação.
+| Opção | Padrão |
+|---|---|
+| `On(urls...)` | todos os relays de leitura, inclusive futuros |
+| `Buffer(n)` | 128 |
+| `OnOverflow(p)` | `Block` (ou `DropNewest`, `DropOldest`) |
+| `DedupSize(n)` | 8192 IDs; 0 desliga |
+| `EOSETimeout(d)` | 10s; 0 desliga |
+| `ResumeOverlap(d)` | 30s |
+| `CloseOnEOSE()` | desligado |
+| `ToAggregate()` | desligado |
 
-- `relayURLs`: Uma lista de strings contendo os URLs dos relays (`wss://...`).
-- A função tenta se conectar a todos os relays fornecidos.
-- Retorna o erro da primeira conexão que falhar, mas continua tentando conectar-se aos outros. Se nenhum relay puder ser conectado, um erro é retornado.
+### Canal agregado
 
-### `Publish(ev *nostr.Event) error`
-Publica um evento `nostr.Event` em todos os relays conectados no pool.
+```go
+_, err := pool.Subscribe(ctx, notas, nostrpool.ToAggregate())
+// trate err; repita para outros filtros
+for d := range pool.Events() { // fecha somente em pool.Close()
+	fmt.Println(d.SubID, d.Event.ID)
+}
+```
 
-- `ev`: Um ponteiro para o evento a ser publicado. O evento já deve estar assinado.
-- A função publica o evento de forma concorrente em todos os relays.
-- Se a publicação falhar em um relay, ele tentará reconectar e publicar novamente.
-- Retorna o primeiro erro encontrado durante o processo. Um valor de retorno `nil` não garante que a publicação foi bem-sucedida em todos os relays, mas indica que não houve erros imediatos.
+A deduplicação é por inscrição: o mesmo evento pode chegar por duas inscrições diferentes.
 
-### `Subscribe(filters nostr.Filters) (<-chan *nostr.Event, error)`
-Inscreve-se para receber eventos com base nos filtros fornecidos em todos os relays do pool.
+## Consultas
 
-- `filters`: Um `nostr.Filters` que define os critérios para os eventos desejados.
-- Retorna um canal unificado (`<-chan *nostr.Event`) que receberá eventos de todos os relays.
-- O canal é fechado quando o contexto da inscrição (com timeout de 10 segundos) é cancelado ou quando todas as subscrições individuais são encerradas.
-- Se ocorrer um erro ao se inscrever em um relay, ele tentará reconectar e se inscrever novamente.
+```go
+events, err := pool.Query(ctx, filters)  // até o EOSE, mais novos primeiro
+event, err := pool.QueryOne(ctx, filter) // ErrNotFound se vazio
+counts := pool.Count(ctx, filters)       // resultado por relay
+```
 
-## ⚙️ Concorrência e Tratamento de Erros
+Se o `EOSETimeout` vencer, `Query` devolve o que recebeu, sem erro.
 
-- **Concorrência**: O pacote é projetado para ser "thread-safe". As operações de publicação e inscrição são executadas em goroutines separadas para cada relay, e o acesso ao pool é protegido por um `sync.Mutex`.
-- **Tratamento de Erros**:
-    - `Init` e `Publish` retornam o **primeiro erro** que encontrarem. Isso significa que a operação pode ter sido bem-sucedida em alguns relays, mesmo que um erro seja retornado.
-    - `Subscribe` retornará um erro se não houver relays conectados ou se a inicialização falhar.
+## Publicação
 
-## 🤝 Dependências
+O evento deve estar assinado.
 
-- [github.com/nbd-wtf/go-nostr](https://github.com/nbd-wtf/go-nostr): A biblioteca base para o protocolo Nostr em Go.
+```go
+report, err := pool.Publish(ctx, ev, nostrpool.MinAcks(2), nostrpool.To(urlA, urlB))
+// err: quórum não atingido (errors.Is(err, nostrpool.ErrQuorum))
+// report.Results: tentativas, duração e erro de cada relay
 
-## 📜 Licença
+results, err := pool.PublishAsync(ctx, ev) // um resultado por vez
+```
 
-Este pacote é distribuído sob a licença MIT.
+O quórum padrão é 1. Use `report.Failures()` para ver falhas parciais.
+
+## Configuração
+
+```go
+pool := nostrpool.New(ctx,
+	nostrpool.WithBackoff(nostrpool.Schedule{time.Second, 5 * time.Second, 30 * time.Second}),
+	nostrpool.WithConfig(func(c *nostrpool.Config) {
+		c.MaxAttempts = 10
+		c.PublishTimeout = 8 * time.Second
+	}),
+)
+```
+
+| Campo | Padrão |
+|---|---|
+| `Backoff` | exponencial de 500ms a 1min, jitter de 20% |
+| `DialTimeout` | 7s |
+| `MaxAttempts` | 5 (0 = nunca suspende) |
+| `Cooldown` | 5min |
+| `StableAfter` | 30s |
+| `PublishTimeout` / `PublishAttempts` | 5s / 3 |
+| `AggregateBuffer` | 256 |
+
+Outras opções: `WithHeader`, `WithSigner`, `WithObserver`, `WithDialer`, `WithAggregateBuffer`.
+
+## Observabilidade
+
+```go
+remove := pool.Observe(nostrpool.ObserverFunc(func(n nostrpool.Notification) {
+	log.Println(n.Kind, n.Relay, n.Message, n.Err)
+}))
+defer remove()
+
+stats := pool.Stats() // estado por relay e contadores
+```
+
+Observadores são síncronos: não bloqueie dentro deles.
+
+## Baixo nível
+
+```go
+r, ok := pool.Relay(url)
+if !ok {
+	return nostrpool.ErrNoRelays
+}
+conn, err := r.Await(ctx) // bloqueia até conectar
+r.Publish(ctx, ev)
+r.Auth(ctx)
+r.Reconnect()
+r.Status()
+
+if c, ok := conn.(*nostrpool.GoNostrConn); ok {
+	raw := c.Raw() // *nostr.Relay; a referência vale só até a próxima queda
+	_ = raw
+}
+```
+
+Para outro transporte (Tor, mocks, outra biblioteca), implemente `Dialer` e `Conn`.
+
+## API singleton (compatibilidade)
+
+```go
+err := nostrpool.Init(ctx, urls)        // relays com falha seguem tentando
+ch, err := nostrpool.Subscribe(filters) // entrega por 10s e fecha
+err = nostrpool.Publish(&ev)            // erro se qualquer relay falhar
+stats := nostrpool.Stats()
+p := nostrpool.Default()                // acesso à API completa
+```
+
+`Init` usa `config.Cfg` do projeto; chame-o após carregar a configuração.
+
+## Cuidados
+
+- `*nostr.Event` recebido é compartilhado: **não modifique**; copie antes.
+- Com `Block`, um consumidor lento segura a inscrição. No canal agregado, afeta todas as que o usam.
+- A retomada usa `since`: eventos com `created_at` anterior à folga, publicados durante uma queda, podem se perder.
+- Inscrições com filtros iguais compartilham a conexão, mas cada uma envia seu próprio `REQ`.
+- [go-nostr](https://github.com/nbd-wtf/go-nostr) está arquivado desde janeiro de 2026 e tem uma corrida conhecida no fechamento da conexão.
+
+## Licença
+
+MIT.
