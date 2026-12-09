@@ -1,0 +1,27 @@
+package magic
+
+var documentTypes = []FileType{
+	{Magic: make([]byte, 24), Offset: 11, Extension: "pdb", Description: "PalmPilot Database/Document File"},
+	{Magic: []byte("\xbe\xba\xfe\xca"), Extension: "dba", Description: "Palm Desktop Calendar Archive"},
+	{Magic: []byte("\x00\x01BD"), Extension: "dba", Description: "Palm Desktop To Do Archive"},
+	{Magic: []byte("\x00\x01DT"), Extension: "tda", Description: "Palm Desktop Calendar Archive"},
+	{Magic: []byte("\x00\x01\x00\x00"), Extension: "pdd", Description: "Palm Desktop Data File (Access format)"},
+	{Magic: []byte("%!PS"), Extension: "ps", Description: "PostScript document"},
+	{Magic: []byte("%PDF-"), Extension: "pdf", MIME: "application/pdf", Description: "PDF document"},
+	{Magic: []byte("\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"), Extension: "doc", Description: "Compound File Binary Format, used by older versions of Microsoft Office and other programs"},
+	{Magic: []byte("\x05\x07\x00\x00BOBO\x05\x07\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"), Extension: "cwk", Description: "AppleWorks 5 document"},
+	{Magic: []byte("\x06\x07\xe1\x00BOBO\x06\x07\xe1\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01"), Extension: "cwk", Description: "AppleWorks 6 document"},
+	{Magic: []byte(`{\rtf1`), Extension: "rtf", Description: "Rich Text Format"},
+	{Magic: []byte("<?xml "), Extension: "XML", Description: "eXtensible Markup Language when using the ASCII character encoding"},
+	{Magic: []byte("<!DOCTYPE"), Extension: "html", MIME: "text/html", Description: "HTML Document"},
+	{Magic: []byte("{"), Extension: "json", MIME: "application/json", Description: "JSON File"},
+	{Magic: []byte("\xef\xbb\xbf"), Description: "UTF-8 encoded Unicode byte order mark, commonly seen in text files."},
+	{Magic: []byte("\xff\xfe"), Description: "Byte-order mark for text file encoded in little-endian 16-bit Unicode"},
+	{Magic: []byte("\xff\xfe\x00\x00"), Description: "Byte-order mark for text file encoded in little-endian 32-bit Unicode"},
+	{Magic: []byte("wOFF"), Extension: "woff", Description: "WOFF File Format 1.0"},
+	{Magic: []byte("wOF2"), Extension: "woff2", Description: "WOFF File Format 2.0"},
+	{Magic: []byte("Received"), Extension: "eml", Description: "Email Message var5"},
+	{Magic: []byte("\xe9\x8e\x03\x00"), Offset: 60, Extension: "mobi", MIME: "application/x-mobipocket-ebook", Description: "MOBI eBook"},
+	{Magic: []byte("epub"), Offset: 50, Extension: "epub", MIME: "application/epub+zip", Description: "EPUB eBook"},
+	{Magic: []byte("MIL "), Extension: "stg", Description: "SEAN: Session Analysis Training file"},
+}
