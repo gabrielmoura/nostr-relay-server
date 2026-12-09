@@ -223,6 +223,7 @@ Rules:
 - all chart blocks remain dumb and receive pre-aggregated props from the server-backed summary query
 - `recharts` usage stays isolated to the analytical components
 - the event list and the reports modal remain drill-down surfaces under the analytical summary layer
+- the reports modal keeps target-event context compact; long content is disclosed on demand, and each report links to its NIP-56 event by `report_event_id`
 - the "Autores mais reportados" card must also expose direct profile links for the author name/pubkey without requiring a chart click
 
 ### Global State (`stores/`) - Planned

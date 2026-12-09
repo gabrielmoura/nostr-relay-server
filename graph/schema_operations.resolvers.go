@@ -182,6 +182,11 @@ func (r *mutationResolver) DeleteGroup(ctx context.Context, groupID string, inpu
 	return r.deleteGroup(ctx, groupID, input)
 }
 
+// UpdateIngestSettings is the resolver for the updateIngestSettings field.
+func (r *mutationResolver) UpdateIngestSettings(ctx context.Context, input model.AdminIngestSettingsInput) (*model.AdminIngestStatus, error) {
+	return r.updateIngestSettings(ctx, input)
+}
+
 // AdminOverview is the resolver for the adminOverview field.
 func (r *queryResolver) AdminOverview(ctx context.Context) (*model.AdminOverview, error) {
 	return r.adminOverview(ctx)
@@ -402,6 +407,11 @@ func (r *queryResolver) WotSummary(ctx context.Context) (*model.AdminWoTSummary,
 	return r.wotSummary(ctx)
 }
 
+// IngestStatus is the resolver for the ingestStatus field.
+func (r *queryResolver) IngestStatus(ctx context.Context) (*model.AdminIngestStatus, error) {
+	return r.ingestStatus(ctx)
+}
+
 // AdminOverviewChanged is the resolver for the adminOverviewChanged field.
 func (r *subscriptionResolver) AdminOverviewChanged(ctx context.Context) (<-chan *model.AdminPresenceEvent, error) {
 	return GetSubscriptionsBroker().SubscribePresence(ctx), nil
@@ -414,17 +424,17 @@ func (r *subscriptionResolver) ConnectionChanged(ctx context.Context) (<-chan *m
 
 // JobChanged is the resolver for the jobChanged field.
 func (r *subscriptionResolver) JobChanged(ctx context.Context, queue *string, jobID *string) (<-chan *model.AdminJobEvent, error) {
-	return GetSubscriptionsBroker().SubscribeJobs(ctx, derefString(queue), derefString(jobID)), nil
+	return GetSubscriptionsBroker().SubscribeJobs(ctx, stringValue(queue), stringValue(jobID)), nil
 }
 
 // SyncProgress is the resolver for the syncProgress field.
 func (r *subscriptionResolver) SyncProgress(ctx context.Context, jobID *string) (<-chan *model.AdminJobEvent, error) {
-	return GetSubscriptionsBroker().SubscribeJobs(ctx, "", derefString(jobID), "sync.negentropy"), nil
+	return GetSubscriptionsBroker().SubscribeJobs(ctx, "", stringValue(jobID), "sync.negentropy"), nil
 }
 
 // DownloadProgress is the resolver for the downloadProgress field.
 func (r *subscriptionResolver) DownloadProgress(ctx context.Context, jobID *string) (<-chan *model.AdminJobEvent, error) {
-	return GetSubscriptionsBroker().SubscribeJobs(ctx, "", derefString(jobID), "download.events"), nil
+	return GetSubscriptionsBroker().SubscribeJobs(ctx, "", stringValue(jobID), "download.events"), nil
 }
 
 // BlossomPlanChanged is the resolver for the blossomPlanChanged field.
@@ -435,13 +445,6 @@ func (r *subscriptionResolver) BlossomPlanChanged(ctx context.Context) (<-chan *
 // BlossomObjectChanged is the resolver for the blossomObjectChanged field.
 func (r *subscriptionResolver) BlossomObjectChanged(ctx context.Context) (<-chan *model.AdminBlossomObject, error) {
 	return GetSubscriptionsBroker().SubscribeObjectChanges(ctx), nil
-}
-
-func derefString(value *string) string {
-	if value == nil {
-		return ""
-	}
-	return *value
 }
 
 // Mutation returns MutationResolver implementation.

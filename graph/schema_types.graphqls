@@ -91,6 +91,36 @@ input AdminDeleteGroupInput { reason: String! note: String }
 type AdminDeleteGroupPayload { groupId: ID! eventId: ID! deletedAt: String! }
 type AdminWoTSummary { totalNodes: Int! totalEdges: Int! trustedPubkeys: [String!]! lastComputedAt: String }
 
+# ---- Continuous relay ingest (admin dashboard) ----
+type AdminIngestRelayStatus {
+  url: String!
+  state: String!
+  connected: Boolean!
+  lastError: String
+  connectedAt: Int64
+  lastEventAt: Int64
+  reconnects: Int64!
+  received: Int64!
+  stored: Int64!
+  duplicates: Int64!
+  rejected: Int64!
+  uncertain: Int64!
+}
+type AdminIngestStatus {
+  enabled: Boolean!
+  running: Boolean!
+  userAgent: String!
+  filters: [JSON!]!
+  relays: [AdminIngestRelayStatus!]!
+  updatedAt: Int64
+}
+input AdminIngestSettingsInput {
+  enabled: Boolean!
+  relays: [String!]!
+  filters: [JSON!]!
+  userAgent: String
+}
+
 # ---- Privacy network observability (admin dashboard) ----
 type PrivacyStatus { enabled: Boolean! degraded: Boolean! persistence: Boolean! stateDir: String networks: [PrivacyNetwork!]! }
 type PrivacyNetwork { id: PrivacyNetworkID! name: String! mode: String! enabled: Boolean! started: Boolean! status: PrivacyNetworkStatusEnum! addresses: [String!]! metrics: PrivacyNetworkMetrics error: String uptimeMs: Int64! }

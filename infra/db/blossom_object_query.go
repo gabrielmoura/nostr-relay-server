@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -274,6 +275,25 @@ func (q *Queries) GetBlossomObject(ctx context.Context, hash string) (BlossomObj
 		return BlossomObjectRow{}, false, nil
 	}
 	return items[0], true, nil
+}
+
+// GetBlossomObjectReviewState reads only the moderation fields needed by the
+// public blob gate. Missing admin rows are treated as "ready" so legacy blobs
+// keep their previous public access.
+func (q *Queries) GetBlossomObjectReviewState(ctx context.Context, hash string) (reviewState string, flagReason string, ok bool, err error) {
+	const statement = `
+SELECT COALESCE(review_state, 'ready'), COALESCE(flag_reason, '')
+FROM blossom_objects_admin
+WHERE hash = $1::text
+LIMIT 1`
+	err = q.db.QueryRow(ctx, statement, strings.TrimSpace(hash)).Scan(&reviewState, &flagReason)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "ready", "", false, nil
+	}
+	if err != nil {
+		return "", "", false, err
+	}
+	return reviewState, flagReason, true, nil
 }
 
 func (q *Queries) GetBlossomOverviewStats(ctx context.Context) (BlossomOverviewStats, error) {

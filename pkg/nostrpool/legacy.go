@@ -23,7 +23,7 @@ var (
 )
 
 // Init cria o pool padrão. Relays que falharem seguem tentando em segundo plano.
-func Init(ctx context.Context, relayURLs []string) error {
+func Init(ctx context.Context, relayURLs []string, opts ...Option) error {
 	defaultMu.Lock()
 	defer defaultMu.Unlock()
 	if defaultPool != nil {
@@ -33,7 +33,8 @@ func Init(ctx context.Context, relayURLs []string) error {
 	h.Set("User-Agent", config.Cfg.RelayInformation.Name+"/"+config.Cfg.RelayInformation.Version)
 	h.Set("X-Nostr-Relay-Contact", config.Cfg.RelayInformation.Contact)
 
-	p := New(ctx, WithHeader(h), WithObserver(ObserverFunc(logNotification)))
+	poolOpts := []Option{WithHeader(h), WithObserver(ObserverFunc(logNotification))}
+	p := New(ctx, append(poolOpts, opts...)...)
 	var relays []*Relay
 	for _, u := range relayURLs {
 		r, err := p.Add(u)

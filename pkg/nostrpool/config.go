@@ -41,8 +41,16 @@ const MaxFailures = 5
 
 type Option func(*Config)
 
-func WithDialer(d Dialer) Option         { return func(c *Config) { c.Dialer = d } }
-func WithHeader(h http.Header) Option    { return func(c *Config) { c.Header = h.Clone() } }
+func WithDialer(d Dialer) Option      { return func(c *Config) { c.Dialer = d } }
+func WithHeader(h http.Header) Option { return func(c *Config) { c.Header = h.Clone() } }
+func WithUserAgent(userAgent string) Option {
+	return func(c *Config) {
+		if c.Header == nil {
+			c.Header = make(http.Header)
+		}
+		c.Header.Set("User-Agent", userAgent)
+	}
+}
 func WithSigner(s Signer) Option         { return func(c *Config) { c.Signer = s } }
 func WithBackoff(b Backoff) Option       { return func(c *Config) { c.Backoff = b } }
 func WithObserver(o Observer) Option     { return func(c *Config) { c.Observers = append(c.Observers, o) } }

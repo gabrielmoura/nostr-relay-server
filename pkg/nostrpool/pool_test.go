@@ -107,6 +107,31 @@ func TestQueryDedupAndInvalidID(t *testing.T) {
 	runtime.KeepAlive(got)
 }
 
+func TestSubscriptionsShareRelayConnection(t *testing.T) {
+	d := &fakeDialer{events: []*nostr.Event{event("shared")}}
+	p, ctx := setup(t, d, "wss://a.test")
+
+	first, err := p.Subscribe(ctx, nostr.Filters{{Kinds: []int{1}}}, CloseOnEOSE())
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := p.Subscribe(ctx, nostr.Filters{{Kinds: []int{0}}}, CloseOnEOSE())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range first.Events() {
+	}
+	for range second.Events() {
+	}
+
+	d.mu.Lock()
+	connections, requests := len(d.conns), len(d.reqs)
+	d.mu.Unlock()
+	if connections != 1 || requests != 2 {
+		t.Fatalf("connections=%d requests=%d, want one connection and two subscriptions", connections, requests)
+	}
+}
+
 func TestPersistentSubResumesAfterDrop(t *testing.T) {
 	d := &fakeDialer{events: []*nostr.Event{event("a")}}
 	p, ctx := setup(t, d, "wss://a.test")

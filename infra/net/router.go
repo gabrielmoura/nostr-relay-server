@@ -117,6 +117,12 @@ func (r *RouterFactory) setupInternalRoutes(app *fiber.App) {
 	})
 	app.Get("/health", httphandler.Readiness())
 
+	// Internal blob previews power the admin panel. Unlike the public listener,
+	// this route may serve objects that are still pending or under review.
+	internalBlobMW := middleware.BlockIfStoreNotEnabled
+	app.Get("/blob/:id", internalBlobMW, httpblossom.ManagementBlobHandler)
+	app.Head("/blob/:id", internalBlobMW, httpblossom.ManagementBlobHandler)
+
 	admin := app.Group("/admin", httphandler.AdminTokenMiddleware(r.Config))
 	graphqlHandler := fasthttpadaptor.NewFastHTTPHandler(graph.HTTPHandler())
 	admin.Post("/graphql", func(c *fiber.Ctx) error {

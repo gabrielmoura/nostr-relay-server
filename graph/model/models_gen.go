@@ -398,6 +398,37 @@ type AdminImportFileResult struct {
 	Error      *string `json:"error,omitempty"`
 }
 
+type AdminIngestRelayStatus struct {
+	URL         string  `json:"url"`
+	State       string  `json:"state"`
+	Connected   bool    `json:"connected"`
+	LastError   *string `json:"lastError,omitempty"`
+	ConnectedAt *int    `json:"connectedAt,omitempty"`
+	LastEventAt *int    `json:"lastEventAt,omitempty"`
+	Reconnects  int     `json:"reconnects"`
+	Received    int     `json:"received"`
+	Stored      int     `json:"stored"`
+	Duplicates  int     `json:"duplicates"`
+	Rejected    int     `json:"rejected"`
+	Uncertain   int     `json:"uncertain"`
+}
+
+type AdminIngestSettingsInput struct {
+	Enabled   bool             `json:"enabled"`
+	Relays    []string         `json:"relays"`
+	Filters   []map[string]any `json:"filters"`
+	UserAgent *string          `json:"userAgent,omitempty"`
+}
+
+type AdminIngestStatus struct {
+	Enabled   bool                      `json:"enabled"`
+	Running   bool                      `json:"running"`
+	UserAgent string                    `json:"userAgent"`
+	Filters   []map[string]any          `json:"filters"`
+	Relays    []*AdminIngestRelayStatus `json:"relays"`
+	UpdatedAt *int                      `json:"updatedAt,omitempty"`
+}
+
 type AdminIngestionMetrics struct {
 	AcceptedEvents int `json:"acceptedEvents"`
 	InsertedEvents int `json:"insertedEvents"`

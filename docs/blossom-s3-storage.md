@@ -5,6 +5,26 @@ O backend S3 mantém os contratos Blossom existentes: o relay continua servindo
 SHA-256 como identidade do objeto. O bucket precisa existir antes do relay
 iniciar; o processo deliberadamente não o cria.
 
+## Compatibilidade
+
+O backend usa a API padrão S3 com assinatura SigV4 (`minio-go/v7`) e é
+compatível com AWS S3, MinIO, RustFS e outros provedores S3-compatíveis.
+
+| Provedor | `endpoint` | `use_path_style` | Observações |
+|---|---|---|---|
+| AWS S3 | `https://s3.<região>.amazonaws.com` | `false` | Informe `region` e use credenciais estáticas. |
+| MinIO | `http(s)://host:porta` | `true` | O bucket precisa existir. |
+| RustFS | `http(s)://host:porta` | `true` | Overlay documentado abaixo. |
+| Outros S3-compatíveis | endpoint do provedor | conforme o provedor | Requer SigV4 e bucket existente. |
+
+O relay não cria buckets e não gerencia versionamento, criptografia
+server-side, object lock nem políticas de ciclo de vida; essas políticas são
+responsabilidade do operador. As credenciais são estáticas
+(`access_key`/`secret_key`), sem suporte a IAM role ou instance profile nesta
+implementação. Metadados de controle (moderação, dimensões, blurhash etc.)
+permanecem no PostgreSQL; esta versão não grava metadados de objeto
+personalizados nem tags S3.
+
 ## RustFS com Docker Compose ou Podman Compose
 
 O overlay [`deploy/rustfs/compose.yaml`](../deploy/rustfs/compose.yaml) usa a

@@ -56,6 +56,7 @@ type ObjectResponse struct {
 	Hash      string `json:"hash"`
 	Url       string `json:"url"`
 	MimeType  string `json:"mime_type"`
+	Size      int64  `json:"size"`
 	CreatedAt int64  `json:"created_at"`
 }
 type ObjectResponseData struct {

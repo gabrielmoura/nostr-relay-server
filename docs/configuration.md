@@ -606,6 +606,10 @@ Supports the standard NIP-11 fee groups:
 | `relay.fake_deletion` | bool | `false` | Soft-delete instead of hard delete. |
 | `relay.vanish_event` | bool | `false` | Enable vanish-event behavior. |
 | `relay.enable_empty_filter` | bool | zero value (`false`) | Allow empty filters in REQ. |
+| `relay.reject_future_events` | bool | `true` | Reject events whose `created_at` is beyond `relay.future_event_limit_seconds`. Defined but not enforced yet. |
+| `relay.future_event_limit_seconds` | int | `86400` | Future `created_at` tolerance in seconds. Must be positive when the policy is enabled. |
+| `relay.reject_past_events` | bool | `false` | Reject events older than `relay.past_event_limit_seconds`. Defined but not enforced yet. |
+| `relay.past_event_limit_seconds` | int | `2592000` | Past `created_at` tolerance in seconds (30 days). Must be positive when the policy is enabled. |
 
 ### `db`
 
@@ -760,6 +764,7 @@ Each run recomputes the three latest closed UTC days. Snapshots count only event
 | `store.api_path` | string | `http://localhost:<port>/upload` | Upload endpoint URL. |
 | `store.media_path` | string | `http://localhost:<port>/blob` | Download base URL. |
 | `store.accepted_mimetypes` | string[] | prefilled | Allowed MIME list for uploads. |
+| `store.allow_blob` | bool | `false` | Store uploads of undetectable types as `application/octet-stream` (`bin` extension). When `false`, those uploads return `415` with `X-Reason`. |
 | `store.allow_adult_content` | bool | zero value (`false`) | Content policy toggle. |
 | `store.allow_violent_content` | bool | zero value (`false`) | Content policy toggle. |
 | `store.names` | string[] | zero value (`[]`) | Custom names/tags. |
@@ -776,6 +781,24 @@ Each run recomputes the three latest closed UTC days. Snapshots count only event
 
 For the RustFS Compose overlay, migration sequence, rollback boundary and HTTP
 Range verification, see [Blossom S3 storage](blossom-s3-storage.md).
+
+`store.backend: s3` uses the standard S3 SigV4 API and is compatible with AWS
+S3, MinIO, RustFS and other S3-compatible providers. The bucket must already
+exist; the relay never creates it or manages bucket-level versioning,
+server-side encryption, object lock or lifecycle policies. Static
+access/secret keys are required (IAM roles and instance profiles are not used
+in this implementation). Use `use_path_style: true` for MinIO, RustFS and most
+self-hosted endpoints.
+
+Blossom uploads resolve the file type from magic bytes first. If magic bytes are
+inconclusive, the filename extension (`X-Filename`, `X-File-Name` or
+`Content-Disposition`) is used, then `Content-Type`; empty, invalid and
+`application/octet-stream` content types are ignored. Types supplied by the
+client still pass through `store.accepted_mimetypes`. With
+`store.allow_blob: false` (default), an unresolved type is rejected with `415`
+and an `X-Reason` header. With `store.allow_blob: true`, it is stored as
+`application/octet-stream` with a `bin` extension and downloaded with the same
+content type.
 
 ### `nip29`
 

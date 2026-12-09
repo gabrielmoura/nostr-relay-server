@@ -363,9 +363,19 @@ Upload a file to Blossom storage.
 ```
 Authorization: Nostr <base64_event>
 Content-Type: <mime_type>
+X-Filename: <optional_filename>
 ```
+`X-File-Name` and `Content-Disposition: attachment; filename="..."` are also
+accepted as filename sources.
 
 **Body:** Binary file content
+
+The upload type is resolved in this order: magic bytes, filename extension,
+`Content-Type`, then a generic binary blob. Empty, invalid and
+`application/octet-stream` content types are ignored during detection. A type
+resolved from a client-provided filename or `Content-Type` is still checked
+against `store.accepted_mimetypes`. The detected type never changes the bytes
+hashed by SHA-256.
 
 **Response (200):**
 ```json
@@ -378,9 +388,14 @@ Content-Type: <mime_type>
 ```
 
 **Errors:**
-- `400` - Invalid file type or empty body
+- `400` - Empty body or a detected/client-supplied type not in `store.accepted_mimetypes`
 - `401` - Authentication failed or hash mismatch
+- `415` - Type could not be detected and `store.allow_blob=false`; the response includes `X-Reason`
 - `500` - Server error
+
+When `store.allow_blob=true`, an unresolved upload is stored as
+`application/octet-stream` with a `bin` extension. Downloads of that blob return
+`Content-Type: application/octet-stream`.
 
 #### `GET /blob/:id`
 

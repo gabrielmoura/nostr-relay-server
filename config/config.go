@@ -46,6 +46,9 @@ func applyLoadedConfig() error {
 		return err
 	}
 	applyStoreS3Environment(cfg)
+	if err := applyIngestEnvironment(cfg); err != nil {
+		return err
+	}
 
 	if cfg.AppEnv == "" {
 		cfg.AppEnv = "production"
@@ -89,6 +92,12 @@ func applyLoadedConfig() error {
 		return err
 	}
 	if err := cfg.ValidateDMImportFeatures(); err != nil {
+		return err
+	}
+	if err := cfg.ValidateIngestFeatures(); err != nil {
+		return err
+	}
+	if err := cfg.ValidateEventTimePolicies(); err != nil {
 		return err
 	}
 

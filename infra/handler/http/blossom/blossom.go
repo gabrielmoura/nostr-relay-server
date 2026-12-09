@@ -13,6 +13,12 @@ func BlobHandler(c *fiber.Ctx) error {
 	return store.BlobHandler(c)
 }
 
+// ManagementBlobHandler serves blobs on the internal management listener,
+// including objects that are still pending review.
+func ManagementBlobHandler(c *fiber.Ctx) error {
+	return store.ManagementBlobHandler(c)
+}
+
 func ReportHandler(c *fiber.Ctx) error {
 	return store.ReportHandler(c)
 }

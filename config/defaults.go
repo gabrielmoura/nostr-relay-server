@@ -119,6 +119,12 @@ func setDefaults(export bool) {
 	viper.SetDefault("relay_sync.client.multi_relay.enabled", false)
 	viper.SetDefault("relay_sync.client.multi_relay.max_parallel_relays", 1)
 
+	viper.SetDefault("ingest.enabled", false)
+	viper.SetDefault("ingest.relays", []string{})
+	viper.SetDefault("ingest.filters", []map[string]any{})
+	viper.SetDefault("ingest.user_agent", "NostrRelayServer")
+	viper.SetDefault("ingest.state_file", "data/ingest.json")
+
 	viper.SetDefault("cordn.enabled", false)
 	viper.SetDefault("cordn.max_message_bytes", 262144)
 	viper.SetDefault("cordn.max_pending_join_requests", 100)
@@ -166,6 +172,10 @@ func setDefaults(export bool) {
 	viper.SetDefault("relay.blacklist_kinds", []int{})
 	viper.SetDefault("relay.protected_kinds", []int{nostr.KindApplicationSpecificData, nostr.KindEncryptedDirectMessage})
 	viper.SetDefault("relay.minimum_pow_limit", 0)
+	viper.SetDefault("relay.reject_future_events", true)
+	viper.SetDefault("relay.future_event_limit_seconds", 24*60*60)
+	viper.SetDefault("relay.reject_past_events", false)
+	viper.SetDefault("relay.past_event_limit_seconds", 30*24*60*60)
 
 	viper.SetDefault("wot.enabled", false)
 	viper.SetDefault("wot.refresh_interval_hours", 3)
@@ -190,6 +200,7 @@ func setDefaults(export bool) {
 	viper.SetDefault("store.s3.presign_ttl", "5m")
 	viper.SetDefault("store.s3.fallback_local", false)
 	viper.SetDefault("store.accepted_mimetypes", []string{"image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml", "video/mp4", "video/webm", "video/ogg", "audio/mpeg", "audio/ogg", "audio/wav", "audio/flac", "audio/aac", "audio/mp4", "audio/opus", "audio/vorbis"})
+	viper.SetDefault("store.allow_blob", false)
 	viper.SetDefault("store.media_processing.enabled", true)
 	viper.SetDefault("store.media_processing.extract_metadata", true)
 	viper.SetDefault("store.media_processing.generate_blurhash", true)

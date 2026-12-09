@@ -34,6 +34,7 @@ import (
 	"github.com/gabrielmoura/nostr-relay-server/internal/down"
 	"github.com/gabrielmoura/nostr-relay-server/internal/events"
 	"github.com/gabrielmoura/nostr-relay-server/internal/groups"
+	"github.com/gabrielmoura/nostr-relay-server/internal/ingest"
 	jobcore "github.com/gabrielmoura/nostr-relay-server/internal/jobs"
 	"github.com/gabrielmoura/nostr-relay-server/internal/nip86"
 	policies2 "github.com/gabrielmoura/nostr-relay-server/internal/policies"
@@ -118,6 +119,7 @@ func runServer(cmd *cobra.Command, args []string) {
 			pprofServer      io.Closer
 			projectorRuntime *relaysyncruntime.Runtime
 			httpRuntime      *relaysyncruntime.HTTPRuntime
+			ingestManager    *ingest.Manager
 			shutdownOnce     sync.Once
 		)
 		shutdown := func() {
@@ -136,6 +138,14 @@ func runServer(cmd *cobra.Command, args []string) {
 					if err := httpRuntime.Close(); err != nil {
 						log.Logger.Warn("failed to close RelaySync HTTP runtime", zap.Error(err))
 					}
+				}
+
+				ingest.SetManager(nil)
+				if ingestManager != nil {
+					ingestManager.Stop()
+				}
+				if pool := nostrpool.Default(); pool != nil {
+					pool.Close()
 				}
 
 				ingestion.Stop()
@@ -283,12 +293,48 @@ func runServer(cmd *cobra.Command, args []string) {
 		}
 		policies2.Init()
 
+		// Resolve ingest before starting consumers so its relays can join the
+		// process-wide pool with stream relays.
+		ingestSettings, ingestStore, err := resolveIngestSettings(nil)
+		if err != nil {
+			log.Logger.Error("failed to resolve ingest configuration", zap.Error(err))
+			return
+		}
+		var poolRelays []string
+		if config.Cfg.Stream.StreamUp || config.Cfg.Stream.StreamDown {
+			poolRelays = append(poolRelays, config.Cfg.Stream.Relays...)
+		}
+		if ingestSettings.Enabled {
+			poolRelays = append(poolRelays, ingestSettings.Relays...)
+		}
+		poolOptions := make([]nostrpool.Option, 0, 1)
+		if ingestSettings.Enabled {
+			poolOptions = append(poolOptions, nostrpool.WithUserAgent(ingestSettings.UserAgent))
+		}
+		if err := nostrpool.Init(mainCtx, poolRelays, poolOptions...); err != nil {
+			log.Logger.Warn("relay pool initialized without a connected startup relay", zap.Error(err))
+		}
+
 		// Workers may depend on policies and durable event ingestion. Start
 		// these services before allowing the queue to claim jobs.
 		ingestion.Init()
 		ingestion.Start(mainCtx)
 		wot.Start(mainCtx)
 		stream.Start(mainCtx)
+
+		// Continuous ingest from remote relays runs as a background worker in
+		// the main process. It always starts so the admin panel can enable or
+		// reconfigure it at runtime without a restart.
+		ingestManager = ingest.NewManager(ingestStore, newIngestSink())
+		if err := ingestManager.Start(mainCtx, ingestSettings); err != nil {
+			log.Logger.Error("failed to start ingest manager", zap.Error(err))
+			return
+		}
+		ingest.SetManager(ingestManager)
+		log.Logger.Info("ingest manager started",
+			zap.Bool("enabled", ingestSettings.Enabled),
+			zap.Int("relays", len(ingestSettings.Relays)),
+			zap.Int("filters", len(ingestSettings.Filters)))
 
 		if config.Cfg.Jobs.Enabled {
 			queueRuntime, err := redisqueue.NewRuntime(redis.GetClient(), config.Cfg.Redis.Queue, config.Cfg.Jobs)
@@ -337,12 +383,6 @@ func runServer(cmd *cobra.Command, args []string) {
 		privacy.SetManager(pm)
 		if err := metrics.RegisterPrivacyMetrics(prometheus.DefaultRegisterer, pm); err != nil {
 			log.Logger.Error("failed to register privacy metrics", zap.Error(err))
-		}
-
-		if config.Cfg.Stream.StreamUp || config.Cfg.Stream.StreamDown {
-			if err := nostrpool.Init(mainCtx, config.Cfg.Stream.Relays); err != nil {
-				log.Logger.Error("Erro ao inicializar o Relay Pool", zap.Error(err))
-			}
 		}
 
 		// Goroutine para aguardar sinais de desligamento

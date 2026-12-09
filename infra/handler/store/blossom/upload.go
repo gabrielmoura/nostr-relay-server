@@ -12,12 +12,10 @@ import (
 	"github.com/gabrielmoura/nostr-relay-server/internal/db"
 	jobcore "github.com/gabrielmoura/nostr-relay-server/internal/jobs"
 	json "github.com/gabrielmoura/nostr-relay-server/internal/jsonx"
-	"github.com/gabrielmoura/nostr-relay-server/pkg/magic"
 	"github.com/gofiber/fiber/v2"
 	"github.com/minio/sha256-simd"
 	"github.com/tmthrgd/go-hex"
 	"go.uber.org/zap"
-	"net/http"
 	"time"
 
 	"github.com/gabrielmoura/nostr-relay-server/internal/blobstore"
@@ -56,26 +54,25 @@ func UploadHandler(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).SendString("Empty request body")
 	}
 
-	mgl, err := magic.Lookup(bodyBytes)
-	if err != nil {
-		log.Logger.Error("Magic lookup error", zap.Error(err))
-		statusCode = fiber.StatusInternalServerError
-		errorCategory = "internal"
-		return c.Status(fiber.StatusInternalServerError).SendString("Failed to detect file type")
-	}
-
-	mimeType := ternaryString(mgl.MIME, http.DetectContentType(bodyBytes))
-	if !acceptMimeType(mimeType, config.Cfg.Store.AcceptedMimetypes) {
-		statusCode = fiber.StatusBadRequest
+	detected := detectType(bodyBytes, uploadFilename(c), c.Get(fiber.HeaderContentType))
+	if status, reason := validateDetectedType(detected, config.Cfg.Store.AllowBlob, config.Cfg.Store.AcceptedMimetypes); status != 0 {
+		statusCode = status
 		errorCategory = "mime_rejected"
-		return c.Status(fiber.StatusBadRequest).SendString("Invalid file type")
+		if reason != "" {
+			c.Set(headerBlossomReason, reason)
+		}
+		if status == fiber.StatusUnsupportedMediaType {
+			return c.Status(status).SendString("Unsupported file type")
+		}
+		return c.Status(status).SendString("Invalid file type")
 	}
+	mimeType := detected.MIME
 
 	hasher := sha256.New()
 	hasher.Write(bodyBytes)
 	hashBytes := hasher.Sum(nil)
 	hashString := hex.EncodeToString(hashBytes)
-	extension := dotExtension(mgl.Extension)
+	extension := dotExtension(detected.Extension)
 
 	if config.Cfg.Ws.Auth && hashToCheck != "" && hashToCheck != hashString {
 		statusCode = fiber.StatusUnauthorized
@@ -197,6 +194,7 @@ func UploadHandler(c *fiber.Ctx) error {
 		CreatedAt: obj.CreatedAt.Unix(),
 		Url:       urlResponse,
 		MimeType:  mimeType,
+		Size:      size,
 	}
 
 	metrics.UploadCounter.Inc()
@@ -219,6 +217,7 @@ func getFileExist(ctx context.Context, hash string) (*db2.ObjectResponse, error)
 		CreatedAt: obj.CreatedAt.Unix(),
 		Url:       urlResponse,
 		MimeType:  obj.MimeType,
+		Size:      obj.Size,
 	}
 
 	return response, nil

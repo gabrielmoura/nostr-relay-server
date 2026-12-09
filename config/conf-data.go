@@ -40,6 +40,18 @@ type Config struct {
 	Cordn               CordnConfig              `json:"cordn" yaml:"cordn" mapstructure:"cordn"`
 	Concord             ConcordConfig            `json:"concord" yaml:"concord" mapstructure:"concord"`
 	DMImport            DMImportConfig           `json:"dm_import" yaml:"dm_import" mapstructure:"dm_import"`
+	Ingest              IngestConfig             `json:"ingest" yaml:"ingest" mapstructure:"ingest"`
+}
+
+// IngestConfig controls continuous ingestion of events from remote relays into
+// this relay's database. Relays, filters and the User-Agent are the A/B/C
+// values the admin panel can edit at runtime.
+type IngestConfig struct {
+	Enabled   bool             `json:"enabled" yaml:"enabled" mapstructure:"enabled"`
+	Relays    []string         `json:"relays" yaml:"relays" mapstructure:"relays"`
+	Filters   []map[string]any `json:"filters" yaml:"filters" mapstructure:"filters"`
+	UserAgent string           `json:"user_agent" yaml:"user_agent" mapstructure:"user_agent"`
+	StateFile string           `json:"state_file" yaml:"state_file" mapstructure:"state_file"`
 }
 
 // DMImportConfig enables a tightly scoped, authenticated path for importing
@@ -171,6 +183,7 @@ type StoreConfig struct {
 	APIPath             string                     `json:"api_path" yaml:"api_path" mapstructure:"api_path"`
 	MediaPath           string                     `json:"media_path" yaml:"media_path" mapstructure:"media_path"`
 	AcceptedMimetypes   []string                   `json:"accepted_mimetypes" yaml:"accepted_mimetypes" mapstructure:"accepted_mimetypes"`
+	AllowBlob           bool                       `json:"allow_blob" yaml:"allow_blob" mapstructure:"allow_blob"`
 	AllowAdultContent   bool                       `json:"allow_adult_content" yaml:"allow_adult_content" mapstructure:"allow_adult_content"`
 	AllowViolentContent bool                       `json:"allow_violent_content" yaml:"allow_violent_content" mapstructure:"allow_violent_content"`
 	Names               []string                   `json:"names" yaml:"names" mapstructure:"names"`
@@ -292,6 +305,15 @@ type RelayConfig struct {
 	EnableEmptyFilter       bool  `json:"enable_empty_filter" yaml:"enable_empty_filter" mapstructure:"enable_empty_filter"`
 	WhitelistKinds          []int `json:"whitelist_kinds" yaml:"whitelist_kinds" mapstructure:"whitelist_kinds"`
 	BlacklistKinds          []int `json:"blacklist_kinds" yaml:"blacklist_kinds" mapstructure:"blacklist_kinds"`
+	// RejectFutureEvents rejects events whose created_at is further in the
+	// future than FutureEventLimitSeconds. It is enabled by default so clock
+	// skew and scheduled spam cannot fill the store.
+	RejectFutureEvents      bool `json:"reject_future_events" yaml:"reject_future_events" mapstructure:"reject_future_events"`
+	FutureEventLimitSeconds int  `json:"future_event_limit_seconds" yaml:"future_event_limit_seconds" mapstructure:"future_event_limit_seconds"`
+	// RejectPastEvents rejects events older than PastEventLimitSeconds. It is
+	// disabled by default because imports and historical sync are valid uses.
+	RejectPastEvents      bool `json:"reject_past_events" yaml:"reject_past_events" mapstructure:"reject_past_events"`
+	PastEventLimitSeconds int  `json:"past_event_limit_seconds" yaml:"past_event_limit_seconds" mapstructure:"past_event_limit_seconds"`
 }
 type WsConfig struct {
 	ReteLimit rate.Limit `json:"rate_limit" yaml:"rate_limit" mapstructure:"rate_limit"`

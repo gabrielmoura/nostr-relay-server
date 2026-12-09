@@ -56,6 +56,24 @@ The full lifecycle, filter matrix and error contract are documented in
 | Upstream forwarding kind allowlist | `infra/stream/event.go` | Limits which kinds are forwarded upstream |
 | Downstream request forwarding | `infra/stream/req.go` | Pulls from relay pool when local query is empty |
 
+## Defined Policies Not Yet Enforced
+
+These policies are implemented as isolated rules in
+`internal/policies/event_time.go` and validated at configuration load time, but
+they are intentionally **not wired into `ValidateIncomingEvent`,
+`ValidateBatchEvent` or `ValidateDMImportEvent` yet**. They do not affect
+acceptance until the enforcement step is added.
+
+| Policy | Config Keys | Default | Purpose |
+|---|---|---|---|
+| Future `created_at` window | `relay.reject_future_events`, `relay.future_event_limit_seconds` | `true`, `86400` | Rejects events whose `created_at` is more than one day in the future. |
+| Past `created_at` window | `relay.reject_past_events`, `relay.past_event_limit_seconds` | `false`, `2592000` | Rejects events older than 30 days when explicitly enabled. |
+
+`relay.future_event_limit_seconds` and `relay.past_event_limit_seconds` are
+durations in seconds. An enabled policy requires a positive limit; a disabled
+policy ignores its limit. The rules fail open when the limit is not positive,
+so an invalid runtime override cannot reject every event.
+
 ## Target Refactor
 
 ### Single Policy Hub

@@ -8,6 +8,7 @@ import (
 	"github.com/gabrielmoura/nostr-relay-server/infra/log"
 	"github.com/gabrielmoura/nostr-relay-server/infra/metrics"
 	"github.com/gabrielmoura/nostr-relay-server/internal/db"
+	"github.com/gabrielmoura/nostr-relay-server/pkg/nostrpool"
 	"github.com/nbd-wtf/go-nostr"
 	"go.uber.org/zap"
 )
@@ -88,6 +89,36 @@ func DownloadRuntime(ctx context.Context, options *DownloadOptions) (DownloadSum
 }
 
 func downloadRelayRuntime(ctx context.Context, relayURL string, options *DownloadOptions) (RelayDownloadResult, error) {
+	if pool := nostrpool.Default(); pool != nil {
+		return downloadRelayPool(ctx, relayURL, options, pool)
+	}
+	return downloadRelayDirect(ctx, relayURL, options)
+}
+
+// downloadRelayPool reuses the server's supervised connection and releases
+// only the finite page subscriptions after their EOSE.
+func downloadRelayPool(ctx context.Context, relayURL string, options *DownloadOptions, pool *nostrpool.Pool) (RelayDownloadResult, error) {
+	result := RelayDownloadResult{Relay: relayURL, Status: "running"}
+	metricRelay := metrics.ExternalRelayLabel
+	log.Logger.Info("Downloading through relay pool", zap.String("url", relayURL))
+	if _, err := pool.Add(relayURL); err != nil {
+		metrics.NostrDownloadFailuresTotal.WithLabelValues(metricRelay).Inc()
+		result.Status, result.Error = "failed", err.Error()
+		return result, fmt.Errorf("add relay %q to pool: %w", relayURL, err)
+	}
+
+	stats, err := fetchAndStoreEventsFromPool(ctx, pool, relayURL, options.Filter, options.Timeout, db.DbQueries)
+	if err != nil {
+		metrics.NostrDownloadFailuresTotal.WithLabelValues(metricRelay).Inc()
+		result.Status, result.Error = "failed", err.Error()
+		return result, fmt.Errorf("download relay %q through pool: %w", relayURL, err)
+	}
+	return completeDownloadResult(result, metricRelay, relayURL, stats), nil
+}
+
+// downloadRelayDirect is used by the standalone CLI, which cannot share the
+// server process' in-memory pool.
+func downloadRelayDirect(ctx context.Context, relayURL string, options *DownloadOptions) (RelayDownloadResult, error) {
 	result := RelayDownloadResult{Relay: relayURL, Status: "running"}
 	metricRelay := metrics.ExternalRelayLabel
 	log.Logger.Info("Connecting to relay", zap.String("url", relayURL))
@@ -109,16 +140,14 @@ func downloadRelayRuntime(ctx context.Context, relayURL string, options *Downloa
 		return result, fmt.Errorf("download relay %q: %w", relayURL, err)
 	}
 
+	return completeDownloadResult(result, metricRelay, relayURL, stats), nil
+}
+
+func completeDownloadResult(result RelayDownloadResult, metricRelay, relayURL string, stats FetchStats) RelayDownloadResult {
 	metrics.NostrDownloadEventsReceivedTotal.WithLabelValues(metricRelay).Add(float64(stats.Received))
 	metrics.NostrDownloadEventsPersistedTotal.WithLabelValues(metricRelay).Add(float64(stats.Persisted))
 	metrics.NostrDownloadDuplicatesTotal.WithLabelValues(metricRelay).Add(float64(stats.Duplicates))
-
-	result.Status = "completed"
-	result.Received = stats.Received
-	result.Persisted = stats.Persisted
-	result.Duplicates = stats.Duplicates
-	result.Pages = stats.Pages
-
+	result.Status, result.Received, result.Persisted, result.Duplicates, result.Pages = "completed", stats.Received, stats.Persisted, stats.Duplicates, stats.Pages
 	log.Logger.Info(
 		"Download completed",
 		zap.String("url", relayURL),
@@ -128,5 +157,5 @@ func downloadRelayRuntime(ctx context.Context, relayURL string, options *Downloa
 		zap.Int("pages", stats.Pages),
 	)
 
-	return result, nil
+	return result
 }

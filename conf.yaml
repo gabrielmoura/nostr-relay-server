@@ -34,7 +34,7 @@ cordn:
     retention_days: 30
     max_concurrent_subscriptions: 1000
 concord:
-    enabled: false
+    enabled: true
 dm_import:
     # Browser-originated, NIP-42-authenticated encrypted DM imports only.
     enabled: false
@@ -47,7 +47,7 @@ dm_import:
         max_clients: 10000
         idle_ttl_seconds: 600
 relay_information:
-    url: http:/kqzk4pnydptareyj7b4uzxg4rqkeh6wmntcjuoppy6wv72nkj3na2vad.onion
+    url: http:/192.168.1.157:4869
     name: Nostr Relay Server
     description: A Nostr Relay Server
     pub_key: "npub1dx0cw25dmteggk0uyp6tvks5zsrpdtq7ha6rlucua3c4wepfz5lsnspra4"
@@ -195,6 +195,7 @@ store:
         - audio/mp4
         - audio/opus
         - audio/vorbis
+    allow_blob: false
     allow_adult_content: false
     allow_violent_content: false
     names: [ ]

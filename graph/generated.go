@@ -323,6 +323,30 @@ type ComplexityRoot struct {
 		Total      func(childComplexity int) int
 	}
 
+	AdminIngestRelayStatus struct {
+		Connected   func(childComplexity int) int
+		ConnectedAt func(childComplexity int) int
+		Duplicates  func(childComplexity int) int
+		LastError   func(childComplexity int) int
+		LastEventAt func(childComplexity int) int
+		Received    func(childComplexity int) int
+		Reconnects  func(childComplexity int) int
+		Rejected    func(childComplexity int) int
+		State       func(childComplexity int) int
+		Stored      func(childComplexity int) int
+		URL         func(childComplexity int) int
+		Uncertain   func(childComplexity int) int
+	}
+
+	AdminIngestStatus struct {
+		Enabled   func(childComplexity int) int
+		Filters   func(childComplexity int) int
+		Relays    func(childComplexity int) int
+		Running   func(childComplexity int) int
+		UpdatedAt func(childComplexity int) int
+		UserAgent func(childComplexity int) int
+	}
+
 	AdminIngestionMetrics struct {
 		AcceptedEvents func(childComplexity int) int
 		Backpressure   func(childComplexity int) int
@@ -610,6 +634,7 @@ type ComplexityRoot struct {
 		StartNegentropySync      func(childComplexity int, input model.AdminNegentropySyncInput) int
 		UnassignBlossomPlan      func(childComplexity int, planID string, pubkey string) int
 		UnbanUser                func(childComplexity int, pubkey string) int
+		UpdateIngestSettings     func(childComplexity int, input model.AdminIngestSettingsInput) int
 		UpdateNip86RelayMetadata func(childComplexity int, input model.AdminNip86RelayMetadataInput) int
 		UpsertBlossomPlan        func(childComplexity int, input model.AdminBlossomPlanInput) int
 		UpsertBlossomPolicy      func(childComplexity int, input model.AdminBlossomPolicyInput) int
@@ -710,6 +735,7 @@ type ComplexityRoot struct {
 		GroupMembers           func(childComplexity int, groupID string, page *model.OffsetPageInput) int
 		GroupStats             func(childComplexity int, groupID string) int
 		Groups                 func(childComplexity int, page *model.OffsetPageInput) int
+		IngestStatus           func(childComplexity int) int
 		Job                    func(childComplexity int, id string, queue *string) int
 		Jobs                   func(childComplexity int, filter *model.AdminJobFilterInput, page *model.OffsetPageInput) int
 		Labels                 func(childComplexity int, filter *model.AdminLabelFilterInput, page *model.OffsetPageInput) int
@@ -786,6 +812,7 @@ type MutationResolver interface {
 	AddTrustedPubkey(ctx context.Context, pubkey string) (*model.AdminWoTSummary, error)
 	RemoveTrustedPubkey(ctx context.Context, pubkey string) (*model.AdminWoTSummary, error)
 	DeleteGroup(ctx context.Context, groupID string, input model.AdminDeleteGroupInput) (*model.AdminDeleteGroupPayload, error)
+	UpdateIngestSettings(ctx context.Context, input model.AdminIngestSettingsInput) (*model.AdminIngestStatus, error)
 }
 type QueryResolver interface {
 	AdminOverview(ctx context.Context) (*model.AdminOverview, error)
@@ -832,6 +859,7 @@ type QueryResolver interface {
 	GroupStats(ctx context.Context, groupID string) (*model.AdminGroupStats, error)
 	GroupMembers(ctx context.Context, groupID string, page *model.OffsetPageInput) (*model.AdminGroupMemberPage, error)
 	WotSummary(ctx context.Context) (*model.AdminWoTSummary, error)
+	IngestStatus(ctx context.Context) (*model.AdminIngestStatus, error)
 }
 type SubscriptionResolver interface {
 	AdminOverviewChanged(ctx context.Context) (<-chan *model.AdminPresenceEvent, error)
@@ -1988,6 +2016,116 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.AdminImportFileResult.Total(childComplexity), true
+
+	case "AdminIngestRelayStatus.connected":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Connected == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Connected(childComplexity), true
+	case "AdminIngestRelayStatus.connectedAt":
+		if e.ComplexityRoot.AdminIngestRelayStatus.ConnectedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.ConnectedAt(childComplexity), true
+	case "AdminIngestRelayStatus.duplicates":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Duplicates == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Duplicates(childComplexity), true
+	case "AdminIngestRelayStatus.lastError":
+		if e.ComplexityRoot.AdminIngestRelayStatus.LastError == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.LastError(childComplexity), true
+	case "AdminIngestRelayStatus.lastEventAt":
+		if e.ComplexityRoot.AdminIngestRelayStatus.LastEventAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.LastEventAt(childComplexity), true
+	case "AdminIngestRelayStatus.received":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Received == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Received(childComplexity), true
+	case "AdminIngestRelayStatus.reconnects":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Reconnects == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Reconnects(childComplexity), true
+	case "AdminIngestRelayStatus.rejected":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Rejected == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Rejected(childComplexity), true
+	case "AdminIngestRelayStatus.state":
+		if e.ComplexityRoot.AdminIngestRelayStatus.State == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.State(childComplexity), true
+	case "AdminIngestRelayStatus.stored":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Stored == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Stored(childComplexity), true
+	case "AdminIngestRelayStatus.url":
+		if e.ComplexityRoot.AdminIngestRelayStatus.URL == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.URL(childComplexity), true
+	case "AdminIngestRelayStatus.uncertain":
+		if e.ComplexityRoot.AdminIngestRelayStatus.Uncertain == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestRelayStatus.Uncertain(childComplexity), true
+
+	case "AdminIngestStatus.enabled":
+		if e.ComplexityRoot.AdminIngestStatus.Enabled == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.Enabled(childComplexity), true
+	case "AdminIngestStatus.filters":
+		if e.ComplexityRoot.AdminIngestStatus.Filters == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.Filters(childComplexity), true
+	case "AdminIngestStatus.relays":
+		if e.ComplexityRoot.AdminIngestStatus.Relays == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.Relays(childComplexity), true
+	case "AdminIngestStatus.running":
+		if e.ComplexityRoot.AdminIngestStatus.Running == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.Running(childComplexity), true
+	case "AdminIngestStatus.updatedAt":
+		if e.ComplexityRoot.AdminIngestStatus.UpdatedAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.UpdatedAt(childComplexity), true
+	case "AdminIngestStatus.userAgent":
+		if e.ComplexityRoot.AdminIngestStatus.UserAgent == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AdminIngestStatus.UserAgent(childComplexity), true
 
 	case "AdminIngestionMetrics.acceptedEvents":
 		if e.ComplexityRoot.AdminIngestionMetrics.AcceptedEvents == nil {
@@ -3306,6 +3444,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.UnbanUser(childComplexity, args["pubkey"].(string)), true
+	case "Mutation.updateIngestSettings":
+		if e.ComplexityRoot.Mutation.UpdateIngestSettings == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_updateIngestSettings_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.Mutation.UpdateIngestSettings(childComplexity, args["input"].(model.AdminIngestSettingsInput)), true
 	case "Mutation.updateNip86RelayMetadata":
 		if e.ComplexityRoot.Mutation.UpdateNip86RelayMetadata == nil {
 			break
@@ -3861,6 +4010,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Groups(childComplexity, args["page"].(*model.OffsetPageInput)), true
+	case "Query.ingestStatus":
+		if e.ComplexityRoot.Query.IngestStatus == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Query.IngestStatus(childComplexity), true
 
 	case "Query.job":
 		if e.ComplexityRoot.Query.Job == nil {
@@ -4154,6 +4309,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputAdminDownloadEventsInput,
 		ec.unmarshalInputAdminEventSearchInput,
 		ec.unmarshalInputAdminFetchEventInput,
+		ec.unmarshalInputAdminIngestSettingsInput,
 		ec.unmarshalInputAdminJobFilterInput,
 		ec.unmarshalInputAdminLabelFilterInput,
 		ec.unmarshalInputAdminLabelTargetInput,
@@ -4845,6 +5001,54 @@ func (ec *executionContext) childFields_AdminImportFileResult(ctx context.Contex
 		return ec.fieldContext_AdminImportFileResult_error(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type AdminImportFileResult", field.Name)
+}
+
+func (ec *executionContext) childFields_AdminIngestRelayStatus(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "url":
+		return ec.fieldContext_AdminIngestRelayStatus_url(ctx, field)
+	case "state":
+		return ec.fieldContext_AdminIngestRelayStatus_state(ctx, field)
+	case "connected":
+		return ec.fieldContext_AdminIngestRelayStatus_connected(ctx, field)
+	case "lastError":
+		return ec.fieldContext_AdminIngestRelayStatus_lastError(ctx, field)
+	case "connectedAt":
+		return ec.fieldContext_AdminIngestRelayStatus_connectedAt(ctx, field)
+	case "lastEventAt":
+		return ec.fieldContext_AdminIngestRelayStatus_lastEventAt(ctx, field)
+	case "reconnects":
+		return ec.fieldContext_AdminIngestRelayStatus_reconnects(ctx, field)
+	case "received":
+		return ec.fieldContext_AdminIngestRelayStatus_received(ctx, field)
+	case "stored":
+		return ec.fieldContext_AdminIngestRelayStatus_stored(ctx, field)
+	case "duplicates":
+		return ec.fieldContext_AdminIngestRelayStatus_duplicates(ctx, field)
+	case "rejected":
+		return ec.fieldContext_AdminIngestRelayStatus_rejected(ctx, field)
+	case "uncertain":
+		return ec.fieldContext_AdminIngestRelayStatus_uncertain(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AdminIngestRelayStatus", field.Name)
+}
+
+func (ec *executionContext) childFields_AdminIngestStatus(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "enabled":
+		return ec.fieldContext_AdminIngestStatus_enabled(ctx, field)
+	case "running":
+		return ec.fieldContext_AdminIngestStatus_running(ctx, field)
+	case "userAgent":
+		return ec.fieldContext_AdminIngestStatus_userAgent(ctx, field)
+	case "filters":
+		return ec.fieldContext_AdminIngestStatus_filters(ctx, field)
+	case "relays":
+		return ec.fieldContext_AdminIngestStatus_relays(ctx, field)
+	case "updatedAt":
+		return ec.fieldContext_AdminIngestStatus_updatedAt(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AdminIngestStatus", field.Name)
 }
 
 func (ec *executionContext) childFields_AdminIngestionMetrics(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -6136,6 +6340,20 @@ func (ec *executionContext) field_Mutation_unbanUser_args(ctx context.Context, r
 		return nil, err
 	}
 	args["pubkey"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_updateIngestSettings_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
+		func(ctx context.Context, v any) (model.AdminIngestSettingsInput, error) {
+			return ec.unmarshalNAdminIngestSettingsInput2githubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestSettingsInput(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["input"] = arg0
 	return args, nil
 }
 
@@ -11481,6 +11699,429 @@ func (ec *executionContext) _AdminImportFileResult_error(ctx context.Context, fi
 }
 func (ec *executionContext) fieldContext_AdminImportFileResult_error(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("AdminImportFileResult", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_url(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_url(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.URL, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_url(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_state(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_state(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.State, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_state(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_connected(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_connected(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Connected, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_connected(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_lastError(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_lastError(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastError, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *string) graphql.Marshaler {
+			return ec.marshalOString2ᚖstring(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_lastError(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_connectedAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_connectedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ConnectedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt642ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_connectedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_lastEventAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_lastEventAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastEventAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt642ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_lastEventAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_reconnects(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_reconnects(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Reconnects, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_reconnects(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_received(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_received(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Received, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_received(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_stored(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_stored(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Stored, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_stored(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_duplicates(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_duplicates(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Duplicates, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_duplicates(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_rejected(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_rejected(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Rejected, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_rejected(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestRelayStatus_uncertain(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestRelayStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestRelayStatus_uncertain(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Uncertain, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt642int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestRelayStatus_uncertain(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestRelayStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestStatus_enabled(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_enabled(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Enabled, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_enabled(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestStatus", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestStatus_running(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_running(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Running, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_running(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestStatus", field, false, false, errors.New("field of type Boolean does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestStatus_userAgent(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_userAgent(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UserAgent, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_userAgent(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestStatus", field, false, false, errors.New("field of type String does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestStatus_filters(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_filters(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Filters, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []map[string]any) graphql.Marshaler {
+			return ec.marshalNJSON2ᚕmapᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_filters(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestStatus", field, false, false, errors.New("field of type JSON does not have child fields"))
+}
+
+func (ec *executionContext) _AdminIngestStatus_relays(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_relays(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Relays, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*model.AdminIngestRelayStatus) graphql.Marshaler {
+			return ec.marshalNAdminIngestRelayStatus2ᚕᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestRelayStatusᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_relays(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AdminIngestStatus",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminIngestRelayStatus(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AdminIngestStatus_updatedAt(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestStatus) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AdminIngestStatus_updatedAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.UpdatedAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt642ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_AdminIngestStatus_updatedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AdminIngestStatus", field, false, false, errors.New("field of type Int64 does not have child fields"))
 }
 
 func (ec *executionContext) _AdminIngestionMetrics_acceptedEvents(ctx context.Context, field graphql.CollectedField, obj *model.AdminIngestionMetrics) (ret graphql.Marshaler) {
@@ -16970,6 +17611,50 @@ func (ec *executionContext) fieldContext_Mutation_deleteGroup(ctx context.Contex
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_updateIngestSettings(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_updateIngestSettings(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.Mutation().UpdateIngestSettings(ctx, fc.Args["input"].(model.AdminIngestSettingsInput))
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminIngestStatus) graphql.Marshaler {
+			return ec.marshalNAdminIngestStatus2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_updateIngestSettings(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminIngestStatus(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_updateIngestSettings_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _MutationAck_ok(ctx context.Context, field graphql.CollectedField, obj *model.MutationAck) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -19713,6 +20398,38 @@ func (ec *executionContext) fieldContext_Query_wotSummary(_ context.Context, fie
 	return fc, nil
 }
 
+func (ec *executionContext) _Query_ingestStatus(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Query_ingestStatus(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Query().IngestStatus(ctx)
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.AdminIngestStatus) graphql.Marshaler {
+			return ec.marshalNAdminIngestStatus2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestStatus(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Query_ingestStatus(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AdminIngestStatus(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Query___type(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21959,6 +22676,57 @@ func (ec *executionContext) unmarshalInputAdminFetchEventInput(ctx context.Conte
 				return it, err
 			}
 			it.Relays = data
+		}
+	}
+	return it, nil
+}
+
+func (ec *executionContext) unmarshalInputAdminIngestSettingsInput(ctx context.Context, obj any) (model.AdminIngestSettingsInput, error) {
+	var it model.AdminIngestSettingsInput
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"enabled", "relays", "filters", "userAgent"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "enabled":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("enabled"))
+			data, err := ec.unmarshalNBoolean2bool(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Enabled = data
+		case "relays":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("relays"))
+			data, err := ec.unmarshalNString2ᚕstringᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Relays = data
+		case "filters":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("filters"))
+			data, err := ec.unmarshalNJSON2ᚕmapᚄ(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Filters = data
+		case "userAgent":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("userAgent"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UserAgent = data
 		}
 	}
 	return it, nil
@@ -24287,6 +25055,152 @@ func (ec *executionContext) _AdminImportFileResult(ctx context.Context, sel ast.
 	return out
 }
 
+var adminIngestRelayStatusImplementors = []string{"AdminIngestRelayStatus"}
+
+func (ec *executionContext) _AdminIngestRelayStatus(ctx context.Context, sel ast.SelectionSet, obj *model.AdminIngestRelayStatus) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, adminIngestRelayStatusImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AdminIngestRelayStatus")
+		case "url":
+			out.Values[i] = ec._AdminIngestRelayStatus_url(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "state":
+			out.Values[i] = ec._AdminIngestRelayStatus_state(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "connected":
+			out.Values[i] = ec._AdminIngestRelayStatus_connected(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastError":
+			out.Values[i] = ec._AdminIngestRelayStatus_lastError(ctx, field, obj)
+		case "connectedAt":
+			out.Values[i] = ec._AdminIngestRelayStatus_connectedAt(ctx, field, obj)
+		case "lastEventAt":
+			out.Values[i] = ec._AdminIngestRelayStatus_lastEventAt(ctx, field, obj)
+		case "reconnects":
+			out.Values[i] = ec._AdminIngestRelayStatus_reconnects(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "received":
+			out.Values[i] = ec._AdminIngestRelayStatus_received(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "stored":
+			out.Values[i] = ec._AdminIngestRelayStatus_stored(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "duplicates":
+			out.Values[i] = ec._AdminIngestRelayStatus_duplicates(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "rejected":
+			out.Values[i] = ec._AdminIngestRelayStatus_rejected(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "uncertain":
+			out.Values[i] = ec._AdminIngestRelayStatus_uncertain(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var adminIngestStatusImplementors = []string{"AdminIngestStatus"}
+
+func (ec *executionContext) _AdminIngestStatus(ctx context.Context, sel ast.SelectionSet, obj *model.AdminIngestStatus) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, adminIngestStatusImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AdminIngestStatus")
+		case "enabled":
+			out.Values[i] = ec._AdminIngestStatus_enabled(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "running":
+			out.Values[i] = ec._AdminIngestStatus_running(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "userAgent":
+			out.Values[i] = ec._AdminIngestStatus_userAgent(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "filters":
+			out.Values[i] = ec._AdminIngestStatus_filters(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "relays":
+			out.Values[i] = ec._AdminIngestStatus_relays(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updatedAt":
+			out.Values[i] = ec._AdminIngestStatus_updatedAt(ctx, field, obj)
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.Deferred, int32(min(len(deferred), math.MaxInt32)))
+
+	for label, dfs := range deferred {
+		ec.ProcessDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var adminIngestionMetricsImplementors = []string{"AdminIngestionMetrics"}
 
 func (ec *executionContext) _AdminIngestionMetrics(ctx context.Context, sel ast.SelectionSet, obj *model.AdminIngestionMetrics) graphql.Marshaler {
@@ -26299,6 +27213,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "updateIngestSettings":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_updateIngestSettings(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -27786,6 +28707,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "ingestStatus":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_ingestStatus(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "__type":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Query___type(ctx, field)
@@ -28953,6 +29896,51 @@ func (ec *executionContext) marshalNAdminImportFileResult2ᚖgithubᚗcomᚋgabr
 		return graphql.Null
 	}
 	return ec._AdminImportFileResult(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNAdminIngestRelayStatus2ᚕᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestRelayStatusᚄ(ctx context.Context, sel ast.SelectionSet, v []*model.AdminIngestRelayStatus) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNAdminIngestRelayStatus2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestRelayStatus(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNAdminIngestRelayStatus2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestRelayStatus(ctx context.Context, sel ast.SelectionSet, v *model.AdminIngestRelayStatus) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AdminIngestRelayStatus(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalNAdminIngestSettingsInput2githubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestSettingsInput(ctx context.Context, v any) (model.AdminIngestSettingsInput, error) {
+	res, err := ec.unmarshalInputAdminIngestSettingsInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNAdminIngestStatus2githubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestStatus(ctx context.Context, sel ast.SelectionSet, v model.AdminIngestStatus) graphql.Marshaler {
+	return ec._AdminIngestStatus(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNAdminIngestStatus2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestStatus(ctx context.Context, sel ast.SelectionSet, v *model.AdminIngestStatus) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._AdminIngestStatus(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNAdminIngestionMetrics2ᚖgithubᚗcomᚋgabrielmouraᚋnostrᚑrelayᚑserverᚋgraphᚋmodelᚐAdminIngestionMetrics(ctx context.Context, sel ast.SelectionSet, v *model.AdminIngestionMetrics) graphql.Marshaler {
